@@ -1,0 +1,554 @@
+
+# Architecture Decision Records (ADRs)
+
+## Project
+
+**End-to-End Data Engineering & Analytics Solution for Canadian Yield Curve Forecasting**
+
+## Purpose
+
+This document records significant architectural and technical
+decisions made throughout the project.
+
+Each decision captures its context, alternatives, rationale,
+trade-offs, and implementation status.
+
+The objective is to maintain transparency, support maintainability,
+and demonstrate evidence-based solution design.
+
+---
+
+## Decision Register
+
+| ID | Decision | Status |
+|---|---|---|
+| ADR-001 | Separate ingestion from Bronze processing | Implemented |
+| ADR-002 | Use Unity Catalog Managed Volumes and Tables | Implemented |
+| ADR-003 | Preserve raw responses and ingestion metadata | Implemented |
+| ADR-004 | Use explicit data schemas | Implemented |
+| ADR-005 | Parameterize Bronze processing | Implemented |
+| ADR-006 | Use overwrite for historical full loads | Implemented - Interim |
+| ADR-007 | Preserve missing observations in Silver | Implemented |
+| ADR-008 | Harmonize historical USD/CAD methodologies | Implemented |
+| ADR-009 | Apply severity-based data quality validation | Implemented |
+| ADR-010 | Use automated CSV ingestion for the FRED MVP | Accepted - Pending Implementation |
+
+---
+
+## ADR-001: Separate Ingestion from Bronze Processing
+
+**Status:** Implemented
+
+### Context
+
+The initial Bank of Canada implementation combined API extraction
+and Bronze Delta table creation within a single notebook.
+
+This approach coupled external source availability with
+downstream processing.
+
+### Alternatives Considered
+
+- Combine ingestion and Bronze processing.
+- Separate extraction and processing through a persistent landing zone.
+
+### Decision
+
+Implement independent ingestion and Bronze notebooks connected
+through a governed landing zone.
+
+### Rationale
+
+- Improve separation of responsibilities.
+- Support independent reprocessing.
+- Preserve original source responses.
+- Reduce unnecessary external API requests.
+- Enable future pipeline orchestration.
+
+### Trade-offs
+
+- Additional storage requirements.
+- Additional pipeline tasks.
+- Increased parameter management complexity.
+
+### Validation Evidence
+
+The refactored implementation reconstructed 4,552 historical
+observations from persisted source files.
+
+A bidirectional exceptAll() comparison identified zero
+differences in the compared financial observation datasets.
+
+---
+
+## ADR-002: Use Unity Catalog Managed Volumes and Tables
+
+**Status:** Implemented
+
+### Context
+
+The solution requires persistent storage for raw source files
+and structured financial datasets.
+
+### Alternatives Considered
+
+- Workspace files.
+- External cloud object storage.
+- Unity Catalog Managed Volumes and Managed Tables.
+
+### Decision
+
+Use Unity Catalog Managed Volumes for source files and
+Managed Delta Tables for structured processing layers.
+
+### Rationale
+
+- Centralize data asset organization.
+- Establish consistent storage conventions.
+- Support governed data access.
+- Reduce initial infrastructure configuration.
+- Leverage native Databricks capabilities.
+
+### Trade-offs
+
+- Increased dependency on the Databricks ecosystem.
+- Platform-specific storage conventions.
+- External infrastructure integration is not demonstrated
+  by the current implementation.
+
+### Implementation Evidence
+
+Catalog: canadian_yield_curve
+
+Managed Volume: bronze.raw_files
+
+Managed Tables:
+
+- bronze.boc_raw_observations
+- silver.boc_daily_observations
+
+---
+
+## ADR-003: Preserve Raw Responses and Ingestion Metadata
+
+**Status:** Implemented
+
+### Context
+
+Financial source responses may change over time due to
+source revisions, corrections, or methodological changes.
+
+Reprocessing should not depend exclusively on retrieving
+the same data from an external source again.
+
+### Alternatives Considered
+
+- Persist only extracted financial observations.
+- Preserve the complete source response and extraction metadata.
+
+### Decision
+
+Store the complete API response and ingestion metadata
+as separate files within a unique batch directory.
+
+### Rationale
+
+- Preserve source fidelity.
+- Support reproducible processing.
+- Improve auditability and traceability.
+- Retain extraction parameters and source information.
+- Facilitate investigation of downstream data issues.
+
+### Trade-offs
+
+- Additional storage consumption.
+- Raw file lifecycle management is required over time.
+
+### Implementation Evidence
+
+Each Bank of Canada extraction produces:
+
+- response.json
+- metadata.json
+
+A unique ingestion ID connects the source files
+with downstream records.
+
+---
+
+## ADR-004: Use Explicit Data Schemas
+
+**Status:** Implemented
+
+### Context
+
+Semi-structured source responses contain nested financial
+observations and values represented as strings.
+
+Automatic schema inference may produce inconsistent
+data structures across different extraction batches.
+
+### Alternatives Considered
+
+- Automatic schema inference.
+- Explicit schema definition.
+
+### Decision
+
+Define explicit PySpark schemas for Bronze records
+and Silver JSON parsing.
+
+### Rationale
+
+- Establish predictable data contracts.
+- Improve transformation reliability.
+- Support controlled data type conversion.
+- Make structural expectations explicit.
+- Facilitate downstream analytical modeling.
+
+### Trade-offs
+
+- Additional development effort.
+- Schema definitions require maintenance when
+  source structures change.
+
+### Implementation Evidence
+
+- Bronze table contains seven explicitly defined columns.
+- Silver parsing uses an explicit nested JSON schema.
+- Financial data types are standardized in Silver.
+
+---
+
+## ADR-005: Parameterize Bronze Processing
+
+**Status:** Implemented
+
+### Context
+
+Independent source extractions are stored in separate
+directories identified by unique ingestion IDs.
+
+Hardcoded batch paths would limit notebook reusability.
+
+### Alternatives Considered
+
+- Hardcode the source batch directory.
+- Select the latest available batch automatically.
+- Receive an explicit ingestion ID as a parameter.
+
+### Decision
+
+Require the ingestion ID as an execution parameter
+for Bronze processing.
+
+### Rationale
+
+- Enable deterministic batch selection.
+- Support historical reprocessing.
+- Avoid ambiguity regarding the selected source batch.
+- Facilitate future Lakeflow Jobs integration.
+
+### Trade-offs
+
+- Additional execution configuration.
+- Invalid or missing parameters must be handled.
+- Automated parameter propagation is not yet implemented.
+
+### Implementation Evidence
+
+The Bronze notebook receives an ingestion_id widget
+and validates it against persisted batch metadata.
+
+---
+
+## ADR-006: Use Overwrite for Historical Full Loads
+
+**Status:** Implemented - Interim
+
+### Context
+
+The initial project scope focuses on establishing
+a validated historical financial dataset.
+
+Incremental processing introduces additional
+requirements for change detection, deduplication,
+and historical revision management.
+
+### Alternatives Considered
+
+- Append-based historical loading.
+- Incremental MERGE processing.
+- Full historical overwrite.
+
+### Decision
+
+Use overwrite mode for the initial Bronze and Silver
+historical snapshots.
+
+### Rationale
+
+- Simplify initial pipeline implementation.
+- Avoid duplicate observations during development.
+- Establish a validated historical baseline.
+- Prioritize MVP delivery.
+
+### Trade-offs
+
+- The complete dataset is rewritten on each successful load.
+- The active table does not retain multiple ingestion batches.
+- Processing efficiency may decrease as data volume increases.
+- Long-term historical revision management remains unresolved.
+
+### Implementation Evidence
+
+Both Bronze and Silver Bank of Canada tables
+currently use full historical overwrite.
+
+Original source files remain preserved in the landing zone.
+
+### Future Enhancement
+
+Evaluate incremental ingestion and Delta MERGE strategies,
+including the treatment of revised financial observations.
+
+---
+
+## ADR-007: Preserve Missing Observations in Silver
+
+**Status:** Implemented
+
+### Context
+
+The Bank of Canada dataset contains missing financial
+observations across multiple indicators.
+
+Missing values may reflect source availability,
+financial market closures, or other reporting conditions.
+
+Removing or imputing observations prematurely could
+reduce dataset reusability.
+
+### Alternatives Considered
+
+- Remove incomplete observations.
+- Apply immediate missing value imputation.
+- Preserve missing values and provide availability indicators.
+
+### Decision
+
+Preserve all source observation dates in Silver without
+applying temporal imputation.
+
+Create explicit financial indicator availability flags.
+
+### Rationale
+
+- Maintain source fidelity.
+- Preserve analytical flexibility.
+- Avoid introducing artificial financial observations.
+- Separate standardized data from use-case-specific modeling.
+- Reduce the risk of temporal information leakage.
+
+### Trade-offs
+
+- Silver consumers must account for missing values.
+- Additional filtering and alignment are required in Gold.
+
+### Validation Evidence
+
+- Total observations: 4,552
+- Complete yield curves: 4,368
+- Entire yield curve missing: 184
+- Partially missing yield curves: 0
+
+All historical observations were preserved.
+
+---
+
+## ADR-008: Harmonize Historical USD/CAD Methodologies
+
+**Status:** Implemented
+
+### Context
+
+The Bank of Canada provides two historical USD/CAD
+exchange rate series based on different methodologies.
+
+Neither series independently covers the complete
+historical period required by the solution.
+
+### Alternatives Considered
+
+- Use only the legacy series.
+- Use only the current series.
+- Average both series during overlapping periods.
+- Apply date-based harmonization with same-date fallback.
+
+### Decision
+
+Create a harmonized exchange rate using the legacy
+methodology before 2017-05-01 and the current
+methodology on or after that date.
+
+Use the alternative series when the preferred source
+is unavailable for the same observation date.
+
+Preserve both original series and source attribution.
+
+### Rationale
+
+- Maximize historical coverage.
+- Avoid creating synthetic exchange rate values.
+- Preserve methodological traceability.
+- Provide a consolidated analytical indicator.
+
+### Quantitative Evidence
+
+| Metric | Result |
+|---|---:|
+| Overlapping observations | 82 |
+| Pearson correlation | 0.995192 |
+| Mean absolute difference | 0.001082 |
+| Maximum absolute difference | 0.0078 |
+
+### Trade-offs
+
+The harmonized indicator combines two different
+historical methodologies.
+
+High correlation does not establish methodological
+equivalence or guarantee the absence of a structural break.
+
+### Validation Evidence
+
+- Available harmonized observations: 4,372
+- Missing harmonized observations: 180
+- Coverage across complete yield curve dates: 100%
+
+### Related Business Rule
+
+BR-BOC-001: Exchange Rate Harmonization.
+
+---
+
+## ADR-009: Apply Severity-Based Data Quality Validation
+
+**Status:** Implemented
+
+### Context
+
+Financial datasets may contain both structural errors
+and legitimate source availability limitations.
+
+Treating every missing observation as a critical error
+could prevent otherwise valid datasets from being processed.
+
+### Alternatives Considered
+
+- Apply uniform validation severity.
+- Monitor quality issues without stopping processing.
+- Classify validation rules according to their impact.
+
+### Decision
+
+Implement severity-based data quality validation,
+including critical, warning, and informational conditions.
+
+### Rationale
+
+- Prevent structurally invalid datasets from progressing.
+- Maintain visibility into source availability limitations.
+- Support reliable analytical consumption.
+- Avoid unnecessary pipeline failures.
+
+### Critical Conditions
+
+- Empty datasets.
+- Duplicate observation dates.
+- Missing or invalid observation dates.
+- Unexpected record count changes.
+- Unexpected numeric conversion failures.
+- Inconsistent exchange rate source attribution.
+
+### Warning and Informational Conditions
+
+- Missing financial indicator observations.
+- Historical source coverage limitations.
+- Financial indicator availability patterns.
+
+### Trade-offs
+
+- Requires explicit classification of quality issues.
+- Validation thresholds may require future refinement.
+- Centralized quality monitoring is not yet implemented.
+
+### Validation Evidence
+
+The initial Bank of Canada Silver dataset passed
+the implemented critical quality validations.
+
+---
+
+## ADR-010: Use Automated CSV Ingestion for the FRED MVP
+
+**Status:** Accepted - Pending Implementation
+
+### Context
+
+FRED provides historical US macro-financial indicators
+required for downstream analytical modeling.
+
+The current MVP prioritizes completing source integration
+and validating the end-to-end solution.
+
+### Alternatives Considered
+
+- Authenticated FRED REST API ingestion.
+- Automated CSV download through HTTP.
+
+### Decision
+
+Use automated CSV ingestion for the initial
+FRED integration.
+
+### Rationale
+
+- Accelerate MVP delivery.
+- Reduce initial credential management complexity.
+- Maintain automated source extraction.
+- Demonstrate ingestion of an alternative source format.
+- Preserve focus on end-to-end analytical integration.
+
+### Trade-offs
+
+- Limited access to advanced API functionality.
+- Limited access to historical data revision features.
+- Authenticated API integration is not demonstrated
+  by the initial implementation.
+
+### Future Enhancement
+
+Evaluate migration to the authenticated FRED REST API
+with secure credential management.
+
+Maintain stable downstream data contracts to minimize
+the impact on Silver, Gold, and analytical consumers.
+
+---
+
+## ADR Maintenance Guidelines
+
+New architecture decisions should document:
+
+1. Context and problem definition.
+2. Alternatives considered.
+3. Selected approach.
+4. Decision rationale.
+5. Trade-offs and limitations.
+6. Implementation status.
+7. Validation evidence, when available.
+8. Related business rules or downstream dependencies.
+
+Historical decisions should be retained when superseded
+to preserve the evolution of the solution architecture.

@@ -31,7 +31,9 @@ and demonstrate evidence-based solution design.
 | ADR-007 | Preserve missing observations in Silver | Implemented |
 | ADR-008 | Harmonize historical USD/CAD methodologies | Implemented |
 | ADR-009 | Apply severity-based data quality validation | Implemented |
-| ADR-010 | Use automated CSV ingestion for the FRED MVP | Accepted - Pending Implementation |
+| ADR-010 | Use automated CSV ingestion for the FRED MVP | Implemented - Interim |
+| ADR-011 | Support compressed and multi-file source responses | Implemented |
+| ADR-012 | Preserve source coverage and defer historical filtering to Silver | Accepted - Partially Implemented |
 
 ---
 
@@ -492,7 +494,7 @@ the implemented critical quality validations.
 
 ## ADR-010: Use Automated CSV Ingestion for the FRED MVP
 
-**Status:** Accepted - Pending Implementation
+**Status:** Implemented - Interim
 
 ### Context
 
@@ -527,6 +529,16 @@ FRED integration.
 - Authenticated API integration is not demonstrated
   by the initial implementation.
 
+### Implementation Evidence
+
+- Successful automated HTTP extraction without credentials.
+- Both required financial series retrieved.
+- 31,018 source records received.
+- Original compressed response preserved.
+- Extracted CSV files persisted and validated.
+- Ingestion metadata successfully generated.
+- All critical source integrity checks passed.
+
 ### Future Enhancement
 
 Evaluate migration to the authenticated FRED REST API
@@ -552,3 +564,133 @@ New architecture decisions should document:
 
 Historical decisions should be retained when superseded
 to preserve the evolution of the solution architecture.
+
+
+## ADR-011: Support Compressed and Multi-File Source Responses
+
+**Status:** Implemented
+
+### Context
+
+The initial FRED integration expected a directly
+accessible CSV response.
+
+The source returned a ZIP archive containing
+two CSV files and a README document.
+
+### Alternatives Considered
+
+- Assume a fixed single-file CSV response.
+- Request each financial series independently.
+- Detect response formats and process multiple CSV files.
+
+### Decision
+
+Implement response format detection supporting
+both direct CSV and compressed ZIP responses.
+
+Identify and validate the requested financial
+series across all extracted CSV files.
+
+Preserve the original response, extracted files,
+and source-provided documentation.
+
+### Rationale
+
+- Support variations in source delivery formats.
+- Prevent accidental loss of financial series.
+- Preserve source fidelity.
+- Simplify downstream Bronze processing.
+- Improve ingestion flexibility.
+
+### Trade-offs
+
+- Additional extraction and validation logic.
+- Additional storage for extracted source files.
+- Increased file-level metadata requirements.
+
+### Validation Evidence
+
+- Two CSV files successfully extracted.
+- Both requested financial series identified.
+- Five files successfully persisted.
+- Original response and extracted CSV files
+  validated through byte-level comparisons.
+
+Direct CSV support is implemented but has not
+been independently validated against a live
+direct CSV response.
+
+### Related Architecture Decisions
+
+ADR-003 and ADR-010.
+
+---
+
+## ADR-012: Preserve Source Coverage and Defer Historical Filtering to Silver
+
+**Status:** Accepted - Partially Implemented
+
+### Context
+
+FRED returned observations outside the requested
+historical boundaries for the DFF financial series.
+
+The DGS10 series respected the requested boundaries.
+
+### Alternatives Considered
+
+- Modify the source request until both series
+  respect the requested boundaries.
+- Filter observations during ingestion.
+- Preserve all source observations and apply
+  project-specific filtering in Silver.
+
+### Decision
+
+Preserve the complete source response in the
+Landing Zone and Bronze layer.
+
+Apply the requested historical date boundaries
+during Silver processing.
+
+Record requested and actual source coverage
+in the ingestion metadata.
+
+### Rationale
+
+- Maintain source fidelity and auditability.
+- Support reproducible downstream processing.
+- Avoid unnecessary dependence on source behavior.
+- Separate source acquisition from analytical scope.
+- Preserve historical data for potential future use.
+
+### Quantitative Evidence
+
+| Metric | Result |
+|---|---:|
+| Total source records | 31,018 |
+| Records within requested range | 10,952 |
+| Records outside requested range | 20,066 |
+| DFF records outside requested range | 75.85% |
+
+### Trade-offs
+
+- Additional storage consumption.
+- Additional Bronze processing volume.
+- Silver must explicitly enforce project boundaries.
+
+### Implementation Status
+
+- Landing Zone preservation: Implemented.
+- Source coverage metadata: Implemented.
+- Bronze historical preservation: Pending.
+- Silver historical filtering: Pending.
+
+### Related Architecture Decisions
+
+ADR-003 and ADR-007.
+
+---
+
+

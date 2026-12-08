@@ -36,6 +36,8 @@ and demonstrate evidence-based solution design.
 | ADR-012 | Preserve source coverage and defer historical filtering to Silver | Implemented |
 | ADR-013 | Use a long-format Bronze model for FRED observations | Implemented |
 | ADR-014 | Preserve independent financial observation calendars in FRED Silver | Implemented |
+| ADR-015 | Use full-table CSV ingestion for Statistics Canada | Implemented |
+| ADR-016 | Use stream-based file extraction and SHA-256 integrity validation | Implemented |
 
 ---
 
@@ -903,6 +905,157 @@ during pipeline orchestration.
 ### Related Architecture Decisions
 
 ADR-007, ADR-009, ADR-012 and ADR-013.
+
+---
+
+
+## ADR-015: Use Full-Table CSV Ingestion for Statistics Canada
+
+**Status:** Implemented
+
+### Context
+
+Statistics Canada provides multidimensional
+statistical datasets through multiple
+programmatic access mechanisms.
+
+The analytical solution requires monthly
+Canadian All-items CPI observations from
+Table 18-10-0004-01.
+
+### Alternatives Considered
+
+- Retrieve selected observations through the
+  Statistics Canada Web Data Service.
+- Download the complete statistical table
+  using the official CSV endpoint.
+- Retrieve statistical data using SDMX.
+
+### Decision
+
+Use the official automated full-table CSV
+download for the initial implementation.
+
+Preserve the complete compressed response,
+data CSV, official metadata CSV, and
+generated ingestion metadata.
+
+Defer analytical filtering to downstream layers.
+
+### Rationale
+
+- Preserve complete source coverage.
+- Maintain access to official statistical metadata.
+- Support reproducible downstream processing.
+- Avoid premature geographic and product filtering.
+- Support historical lookback requirements.
+- Enable distributed processing of multidimensional data.
+
+### Trade-offs
+
+- Larger downloads compared with selective extraction.
+- Additional storage requirements.
+- Additional downstream processing.
+- Source updates require full-table retrieval
+  under the current implementation.
+
+### Implementation Evidence
+
+| Metric | Result |
+|---|---:|
+| Original ZIP size | 15,365,135 bytes |
+| Uncompressed data CSV size | 161,576,607 bytes |
+| Source data columns | 15 |
+| Statistical dimensions | 2 |
+| Persisted files | 4 |
+
+All source structure and persisted integrity
+validations passed.
+
+### Future Enhancement
+
+Selective API-based retrieval may be evaluated
+if future requirements justify reducing
+source download and processing volumes.
+
+### Related Architecture Decisions
+
+ADR-003, ADR-004, ADR-011 and ADR-012.
+
+---
+
+## ADR-016: Use Stream-Based File Extraction and SHA-256 Integrity Validation
+
+**Status:** Implemented
+
+### Context
+
+The Statistics Canada source data CSV is
+significantly larger than the previously
+integrated financial datasets.
+
+Materializing the complete uncompressed
+file in Python memory would introduce
+unnecessary memory consumption.
+
+### Alternatives Considered
+
+- Load complete extracted files into memory.
+- Compare complete source and persisted byte arrays.
+- Extract files through binary streams and
+  validate integrity using chunk-based checksums.
+
+### Decision
+
+Use stream-based ZIP extraction and
+SHA-256 checksum validation.
+
+Process binary file contents using
+1 MiB chunks during hashing and copying.
+
+Store source checksums in ingestion metadata
+and compare them against persisted files.
+
+### Rationale
+
+- Reduce memory requirements during extraction.
+- Validate persisted file integrity.
+- Support larger source files.
+- Enable subsequent integrity verification.
+- Maintain reusable validation functions.
+
+### Trade-offs
+
+- Additional checksum calculation time.
+- Additional file reads during validation.
+- Additional ingestion metadata attributes.
+
+### Implementation Evidence
+
+- Original ZIP checksum validation passed.
+- Data CSV checksum validation passed.
+- Official metadata CSV checksum validation passed.
+- Persisted file size validation passed.
+- Generated ingestion metadata validation passed.
+
+### Current Limitation
+
+The compressed HTTP response is still
+downloaded into memory.
+
+The implementation avoids materializing
+the complete uncompressed data CSV in memory,
+but does not implement end-to-end HTTP streaming.
+
+### Future Enhancement
+
+Evaluate streaming HTTP downloads and
+incremental checksum calculation for
+significantly larger source responses.
+
+### Related Architecture Decisions
+
+ADR-003, ADR-009 and ADR-011.
 
 ---
 

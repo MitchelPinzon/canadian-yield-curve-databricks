@@ -33,8 +33,9 @@ and demonstrate evidence-based solution design.
 | ADR-009 | Apply severity-based data quality validation | Implemented |
 | ADR-010 | Use automated CSV ingestion for the FRED MVP | Implemented - Interim |
 | ADR-011 | Support compressed and multi-file source responses | Implemented |
-| ADR-012 | Preserve source coverage and defer historical filtering to Silver | Accepted - Partially Implemented |
+| ADR-012 | Preserve source coverage and defer historical filtering to Silver | Implemented |
 | ADR-013 | Use a long-format Bronze model for FRED observations | Implemented |
+| ADR-014 | Preserve independent financial observation calendars in FRED Silver | Implemented |
 
 ---
 
@@ -630,7 +631,7 @@ ADR-003 and ADR-010.
 
 ## ADR-012: Preserve Source Coverage and Defer Historical Filtering to Silver
 
-**Status:** Accepted - Partially Implemented
+**Status:** Implemented
 
 ### Context
 
@@ -686,7 +687,7 @@ in the ingestion metadata.
 - Landing Zone preservation: Implemented.
 - Source coverage metadata: Implemented.
 - Bronze historical preservation: Implemented.
-- Silver historical filtering: Pending.
+- Silver historical filtering: Implemented.
 
 ### Bronze Validation Evidence
 
@@ -696,6 +697,26 @@ in the ingestion metadata.
 - Duplicate logical keys: 0.
 - Original historical coverage preserved.
 - Persisted dataset equivalence validated.
+
+### Silver Validation Evidence
+
+| Metric | Result |
+|---|---:|
+| Original Bronze records | 31,018 |
+| Excluded out-of-scope records | 20,066 |
+| Expected in-scope records | 10,952 |
+| Persisted Silver records | 10,952 |
+| Unexpected record loss | 0 |
+| Out-of-scope Silver records | 0 |
+
+Historical boundaries were successfully enforced
+without modifying the original Landing Zone
+or Bronze datasets.
+
+All required financial series were preserved.
+
+The persisted Silver dataset was validated
+against the constructed standardized dataset.
 
 ### Related Architecture Decisions
 
@@ -786,6 +807,102 @@ methods.
 
 ADR-003, ADR-004, ADR-006, ADR-010,
 ADR-011 and ADR-012.
+
+---
+
+
+## ADR-014: Preserve Independent Financial Observation Calendars in FRED Silver
+
+**Status:** Implemented
+
+### Context
+
+FRED financial indicators follow different
+observation calendars and availability patterns.
+
+DGS10 contains weekday observations, including
+records with missing financial values.
+
+DFF contains observations on both weekdays
+and weekends.
+
+Premature calendar alignment could remove
+valid source observations or introduce
+analytical assumptions into the Silver layer.
+
+### Alternatives Considered
+
+- Convert both indicators to a common weekday calendar.
+- Construct a wide-format Silver dataset.
+- Preserve independent calendars using long format
+  and defer analytical alignment to Gold.
+
+### Decision
+
+Retain the long-format financial data model
+in Silver.
+
+Preserve all in-scope observation dates,
+including weekends and records containing
+missing financial values.
+
+Introduce standardized indicator names,
+measurement units, and availability flags.
+
+Defer cross-source alignment and temporal
+imputation to Gold.
+
+### Rationale
+
+- Preserve source-specific observation semantics.
+- Avoid premature analytical assumptions.
+- Maintain reusable standardized financial data.
+- Distinguish absent observations from missing values.
+- Support multiple downstream analytical calendars.
+- Reduce unnecessary coupling between source pipelines.
+
+### Implementation Evidence
+
+| Metric | DGS10 | DFF |
+|---|---:|---:|
+| Total in-scope observations | 4,563 | 6,389 |
+| Weekend observations | 0 | 1,826 |
+| Missing financial values | 188 | 0 |
+| Absent expected dates | 0 | 0 |
+
+### Cross-Source Analytical Evidence
+
+The preliminary Canadian reference calendar
+contains 4,368 complete Canadian yield curve dates.
+
+DGS10 is available on 4,289 of those dates.
+
+Complete-case filtering would exclude 79
+Canadian reference dates.
+
+DFF is available on all 4,368 reference dates.
+
+### Trade-offs
+
+- Direct analytical consumption may require pivoting.
+- Cross-source integration requires additional logic.
+- Downstream consumers must distinguish missing
+  values from absent observations.
+- Publication timing requires separate evaluation.
+
+### Future Considerations
+
+Gold will define the analytical reference calendar,
+evaluate bounded historical imputation, and address
+potential look-ahead bias.
+
+Exploratory cross-source comparisons should be
+separated from independent source transformations
+during pipeline orchestration.
+
+### Related Architecture Decisions
+
+ADR-007, ADR-009, ADR-012 and ADR-013.
 
 ---
 

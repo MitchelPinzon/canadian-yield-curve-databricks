@@ -432,6 +432,216 @@ notebooks/03_silver/01_bank_of_canada_silver
 
 ---
 
+
+## FRED Business Rules
+
+### BR-FRED-001: Historical Project Scope
+
+**Status:** Implemented
+
+**Rule:**
+
+Only observations within the historical
+project boundaries are included in Silver.
+
+- Start date: 2009-01-02.
+- End date: 2026-06-30.
+- Both boundaries are inclusive.
+
+Original observations outside these boundaries
+remain available in Bronze.
+
+**Acceptance Criteria:**
+
+- No out-of-scope records in Silver.
+- No unexpected loss of in-scope observations.
+- All required financial series preserved.
+
+**Implementation:**
+
+02_fred_silver
+
+**Related ADR:** ADR-012.
+
+---
+
+### BR-FRED-002: Financial Observation Grain
+
+**Status:** Implemented
+
+**Rule:**
+
+Each Silver record represents one financial
+series and observation date within the
+active historical snapshot.
+
+The logical key is:
+
+series_id + observation_date
+
+**Acceptance Criteria:**
+
+- No duplicate logical keys.
+- No missing observation dates.
+- Required financial series preserved.
+
+**Implementation:**
+
+02_fred_silver
+
+**Related ADRs:** ADR-013 and ADR-014.
+
+---
+
+### BR-FRED-003: Missing-Value Normalization
+
+**Status:** Implemented
+
+**Rule:**
+
+Recognized missing-value representations
+must be standardized to NULL.
+
+Supported representations include:
+
+- NULL.
+- Empty strings.
+- Strings containing only ordinary spaces.
+- Period markers.
+
+Missing financial observations must not be
+removed or imputed in Silver.
+
+**Acceptance Criteria:**
+
+- Original observation dates preserved.
+- Recognized missing values represented as NULL.
+- No artificial financial values introduced.
+
+**Implementation:**
+
+02_fred_silver
+
+**Related ADRs:** ADR-007 and ADR-009.
+
+---
+
+### BR-FRED-004: Financial Value Standardization
+
+**Status:** Implemented
+
+**Rule:**
+
+Financial observation dates must use DATE.
+
+Available financial indicator values must
+use DOUBLE.
+
+Unexpected numeric conversion failures
+and non-finite numeric values must prevent
+dataset persistence.
+
+**Acceptance Criteria:**
+
+- Zero invalid date conversions.
+- Zero unexpected numeric conversion failures.
+- Zero non-finite numeric values.
+
+**Implementation:**
+
+02_fred_silver
+
+**Related ADRs:** ADR-004 and ADR-009.
+
+---
+
+### BR-FRED-005: Financial Indicator Identification
+
+**Status:** Implemented
+
+**Rule:**
+
+Original financial series identifiers must be
+preserved and mapped to standardized indicator
+names and measurement units.
+
+| Series ID | Indicator name | Unit |
+|---|---|---|
+| DGS10 | us_yield_10y | percent |
+| DFF | us_federal_funds_rate | percent |
+
+Financial values remain expressed in percent
+and are not converted to decimal proportions.
+
+**Acceptance Criteria:**
+
+- All required series mapped.
+- No missing indicator names.
+- No invalid measurement units.
+
+**Implementation:**
+
+02_fred_silver
+
+---
+
+### BR-FRED-006: Independent Observation Calendars
+
+**Status:** Implemented
+
+**Rule:**
+
+Each financial series must retain its original
+in-scope observation calendar.
+
+Weekend observations must not be removed
+solely to align financial indicators.
+
+Expected calendar coverage must be assessed
+without automatically rejecting source-specific
+calendar differences.
+
+**Acceptance Criteria:**
+
+- Original in-scope observation dates preserved.
+- No artificial observation dates introduced.
+- Calendar discrepancies reported.
+- No cross-source calendar alignment in Silver.
+
+**Implementation:**
+
+02_fred_silver
+
+**Related ADR:** ADR-014.
+
+---
+
+### BR-FRED-007: Financial Availability Flag
+
+**Status:** Implemented
+
+**Rule:**
+
+The has_value attribute must indicate whether
+the standardized indicator_value is available.
+
+- TRUE when indicator_value is not NULL.
+- FALSE when indicator_value is NULL.
+
+**Acceptance Criteria:**
+
+- Zero inconsistent availability flags.
+- No missing availability flags.
+
+**Implementation:**
+
+02_fred_silver
+
+**Related ADR:** ADR-009.
+
+---
+
+
 ## 4. Proposed Gold Layer Business Rules
 
 The following rules represent preliminary
@@ -542,6 +752,13 @@ will be defined during Gold development.
 | BR-BOC-005 | ADR-004, ADR-009 | Data type and conversion validity |
 | BR-BOC-006 | ADR-007, ADR-009 | Overnight rate availability |
 | BR-BOC-007 | ADR-008, ADR-009 | Exchange rate availability and consistency |
+| BR-FRED-001 | 02_fred_silver | Historical scope and record reconciliation | Implemented |
+| BR-FRED-002 | 02_fred_silver | Logical key uniqueness | Implemented |
+| BR-FRED-003 | 02_fred_silver | Missing-value normalization | Implemented |
+| BR-FRED-004 | 02_fred_silver | Date and numeric conversion validation | Implemented |
+| BR-FRED-005 | 02_fred_silver | Indicator and unit mapping validation | Implemented |
+| BR-FRED-006 | 02_fred_silver | Observation calendar assessment | Implemented |
+| BR-FRED-007 | 02_fred_silver | Availability flag consistency | Implemented |
 | BR-GOLD-001 | Pending | Cross-source calendar alignment |
 | BR-GOLD-002 | Pending | Temporal information availability |
 

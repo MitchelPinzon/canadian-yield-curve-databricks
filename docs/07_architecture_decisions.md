@@ -38,6 +38,7 @@ and demonstrate evidence-based solution design.
 | ADR-014 | Preserve independent financial observation calendars in FRED Silver | Implemented |
 | ADR-015 | Use full-table CSV ingestion for Statistics Canada | Implemented |
 | ADR-016 | Use stream-based file extraction and SHA-256 integrity validation | Implemented |
+| ADR-017 | Use distributed Spark CSV processing for larger multidimensional datasets | Implemented |
 
 ---
 
@@ -1056,6 +1057,109 @@ significantly larger source responses.
 ### Related Architecture Decisions
 
 ADR-003, ADR-009 and ADR-011.
+
+---
+
+
+## ADR-017: Use Distributed Spark CSV Processing for Larger Multidimensional Datasets
+
+**Status:** Implemented
+
+### Context
+
+The Statistics Canada source dataset contains
+over one million statistical observations
+and is significantly larger than the previously
+integrated financial datasets.
+
+Previous Bronze implementations constructed
+Python record collections before creating
+Spark DataFrames.
+
+Applying the same approach to larger datasets
+would introduce unnecessary driver-side
+memory consumption.
+
+### Alternatives Considered
+
+- Parse the complete source CSV into
+  Python record collections.
+- Filter the target CPI series before
+  constructing the Bronze dataset.
+- Read the complete source CSV directly
+  using the distributed Spark CSV reader.
+
+### Decision
+
+Use the native Spark CSV reader with an
+explicit STRING-based source schema.
+
+Preserve the complete multidimensional
+statistical dataset in Bronze.
+
+Standardize technical column names and
+enrich observations with source lineage
+using Spark DataFrame transformations.
+
+Validate source structure and record counts
+through an independent sequential CSV inspection.
+
+### Rationale
+
+- Avoid complete Python record materialization.
+- Enable distributed source data processing.
+- Preserve multidimensional statistical coverage.
+- Maintain compatibility with Spark transformations.
+- Support additional future analytical use cases.
+- Maintain consistent Bronze preservation principles.
+
+### Implementation Evidence
+
+| Metric | Result |
+|---|---:|
+| Source CSV size | 161,576,607 bytes |
+| Source records | 1,156,923 |
+| Persisted Bronze records | 1,156,923 |
+| Bronze columns | 20 |
+| Unique statistical vectors | 2,139 |
+| Malformed CSV records | 0 |
+| Duplicate logical keys | 0 |
+| Unexpected record loss | 0 |
+| Persisted dataset differences | 0 |
+| Reported Delta data size | 1,890,454 bytes |
+
+### Trade-offs
+
+- Distributed processing introduces Spark
+  execution and scheduling overhead.
+- Independent CSV reconciliation requires
+  an additional sequential file read.
+- Full dataset equivalence validation
+  introduces additional computational cost.
+- Complete source preservation requires
+  more processing than selective extraction.
+
+### Future Considerations
+
+For significantly larger datasets or frequent
+incremental loads, evaluate more efficient
+record reconciliation and integrity
+validation strategies.
+
+Physical partitioning and clustering should
+be based on measured query patterns and
+performance requirements.
+
+No additional manual storage optimization
+is required for the current implementation.
+
+Processing scalability and execution
+performance have not been benchmarked.
+
+### Related Architecture Decisions
+
+ADR-003, ADR-004, ADR-006, ADR-009,
+ADR-015 and ADR-016.
 
 ---
 

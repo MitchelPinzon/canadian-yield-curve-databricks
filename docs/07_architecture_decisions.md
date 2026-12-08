@@ -34,6 +34,7 @@ and demonstrate evidence-based solution design.
 | ADR-010 | Use automated CSV ingestion for the FRED MVP | Implemented - Interim |
 | ADR-011 | Support compressed and multi-file source responses | Implemented |
 | ADR-012 | Preserve source coverage and defer historical filtering to Silver | Accepted - Partially Implemented |
+| ADR-013 | Use a long-format Bronze model for FRED observations | Implemented |
 
 ---
 
@@ -684,8 +685,17 @@ in the ingestion metadata.
 
 - Landing Zone preservation: Implemented.
 - Source coverage metadata: Implemented.
-- Bronze historical preservation: Pending.
+- Bronze historical preservation: Implemented.
 - Silver historical filtering: Pending.
+
+### Bronze Validation Evidence
+
+- Total expected records: 31,018.
+- Total persisted records: 31,018.
+- Unexpected record loss: 0.
+- Duplicate logical keys: 0.
+- Original historical coverage preserved.
+- Persisted dataset equivalence validated.
 
 ### Related Architecture Decisions
 
@@ -693,4 +703,89 @@ ADR-003 and ADR-007.
 
 ---
 
+
+## ADR-013: Use a Long-Format Bronze Model for FRED Observations
+
+**Status:** Implemented
+
+### Context
+
+FRED delivers financial indicators with different
+historical coverage and observation calendars.
+
+The selected indicators are distributed across
+multiple source CSV files.
+
+A common Bronze data model is required without
+introducing premature calendar alignment or
+financial transformations.
+
+### Alternatives Considered
+
+- Create separate Bronze tables for each series.
+- Create a wide-format table with one row per date.
+- Create a long-format table with one row per
+  financial series, date, and ingestion batch.
+
+### Decision
+
+Implement a long-format Bronze data model
+with the following logical key:
+
+ingestion_id + series_id + observation_date
+
+Preserve original observation dates, raw financial
+values, ingestion metadata, and source filenames.
+
+### Rationale
+
+- Preserve independent source observation calendars.
+- Avoid premature temporal integration.
+- Maintain a consistent table structure.
+- Support additional financial series without
+  introducing new indicator columns.
+- Improve source-level traceability.
+- Reduce downstream dependency on source file formats.
+
+### Trade-offs
+
+- Financial series identifiers are repeated
+  across multiple records.
+- Wide-format analytical consumption may require
+  pivoting or additional transformations.
+- The logical key requires multiple attributes.
+- Additional validation is required to ensure
+  uniqueness at the series and date level.
+
+### Implementation Evidence
+
+| Metric | Result |
+|---|---:|
+| Persisted Bronze records | 31,018 |
+| Financial series | 2 |
+| Table columns | 9 |
+| Duplicate logical keys | 0 |
+| Unexpected record loss | 0 |
+| Differences after Delta persistence | 0 |
+
+### Future Extensibility
+
+An authenticated FRED REST API integration
+could produce the same Bronze data contract
+using a JSON-based source parser.
+
+Downstream compatibility would depend on
+consistent series identifiers, observation dates,
+raw values, and ingestion metadata.
+
+Regression testing would be required before
+replacing or introducing alternative ingestion
+methods.
+
+### Related Architecture Decisions
+
+ADR-003, ADR-004, ADR-006, ADR-010,
+ADR-011 and ADR-012.
+
+---
 

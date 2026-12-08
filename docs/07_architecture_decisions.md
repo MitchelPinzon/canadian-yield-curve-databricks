@@ -39,6 +39,8 @@ and demonstrate evidence-based solution design.
 | ADR-015 | Use full-table CSV ingestion for Statistics Canada | Implemented |
 | ADR-016 | Use stream-based file extraction and SHA-256 integrity validation | Implemented |
 | ADR-017 | Use distributed Spark CSV processing for larger multidimensional datasets | Implemented |
+| ADR-018 | Extend CPI historical lookback for inflation feature engineering | Implemented |
+| ADR-019 | Enforce complete monthly CPI coverage and defer inflation features to Gold | Implemented |
 
 ---
 
@@ -1160,6 +1162,161 @@ performance have not been benchmarked.
 
 ADR-003, ADR-004, ADR-006, ADR-009,
 ADR-015 and ADR-016.
+
+---
+
+
+## ADR-018: Extend CPI Historical Lookback for Inflation Feature Engineering
+
+**Status:** Implemented
+
+### Context
+
+The forecasting project begins on January 2, 2009.
+
+Monthly CPI observations require additional
+historical coverage to calculate inflation
+features using prior reference periods.
+
+The initial ingestion configuration proposed
+January 2008 as the CPI lookback boundary.
+
+However, inflation observations available at
+the beginning of the forecasting period may
+refer to months before January 2009.
+
+### Alternatives Considered
+
+- Retain CPI observations only within
+  the forecasting reference period.
+- Preserve CPI observations from January 2008.
+- Extend CPI historical coverage to January 2007.
+
+### Decision
+
+Retain monthly CPI observations from
+January 2007 through June 2026 in Silver.
+
+The extended lookback provides 24 reference
+months before the forecasting period.
+
+The original full-table ingestion and Bronze
+datasets remain unchanged.
+
+The revised Silver configuration supersedes
+the preliminary ingestion lookback proposal.
+
+### Rationale
+
+- Support annual inflation calculations.
+- Support monthly inflation calculations.
+- Provide flexibility for historical release-date alignment.
+- Reduce unnecessary feature initialization limitations.
+- Preserve sufficient pre-forecasting economic context.
+
+### Implementation Evidence
+
+| Metric | Result |
+|---|---:|
+| Historical lookback months | 24 |
+| Forecasting reference months | 210 |
+| Total Silver reference months | 234 |
+| Absent reference months | 0 |
+| Missing CPI values | 0 |
+
+### Trade-offs
+
+- Additional historical observations are retained.
+- Downstream datasets must distinguish lookback
+  periods from the forecasting period.
+- Publication timing must still be evaluated separately.
+
+### Related Architecture Decisions
+
+ADR-012 and ADR-015.
+
+---
+
+## ADR-019: Enforce Complete Monthly CPI Coverage and Defer Inflation Features to Gold
+
+**Status:** Implemented
+
+### Context
+
+The national All-items CPI series provides
+monthly economic observations that will be
+integrated with daily financial indicators.
+
+Missing monthly observations or invalid CPI
+index values could compromise inflation
+feature calculations.
+
+Statistical reference months do not represent
+historical publication dates.
+
+### Alternatives Considered
+
+- Allow incomplete monthly CPI coverage.
+- Impute missing CPI observations in Silver.
+- Require complete valid monthly CPI coverage
+  and defer analytical transformations to Gold.
+
+### Decision
+
+Require a complete monthly observation
+sequence within the fixed historical scope.
+
+Reject missing, non-finite, non-positive,
+or invalid numeric CPI index values.
+
+Preserve standardized CPI index levels in Silver.
+
+Defer inflation feature calculations,
+publication-date alignment, and monthly-to-daily
+integration to Gold.
+
+### Rationale
+
+- Maintain consistent statistical observation semantics.
+- Prevent incorrect monthly lag calculations.
+- Avoid artificial CPI index values.
+- Preserve reusable standardized economic data.
+- Separate statistical standardization from
+  analytical feature engineering.
+- Support point-in-time-aware downstream integration.
+
+### Implementation Evidence
+
+| Metric | Result |
+|---|---:|
+| Expected monthly observations | 234 |
+| Persisted monthly observations | 234 |
+| Monthly calendar coverage | 100% |
+| CPI value availability | 100% |
+| Non-positive CPI values | 0 |
+| Duplicate logical keys | 0 |
+| Critical validation checks passed | 14/14 |
+
+### Trade-offs
+
+- Missing required months prevent persistence
+  under the fixed historical scope.
+- Gold requires additional temporal integration logic.
+- Publication-date information must be obtained
+  or addressed through an explicitly documented methodology.
+
+### Future Considerations
+
+Recurring ingestion workflows must account
+for unpublished reference months when defining
+their effective historical boundaries.
+
+Historical publication timing and data revisions
+must be considered during forecasting development.
+
+### Related Architecture Decisions
+
+ADR-007, ADR-009, ADR-014 and ADR-018.
 
 ---
 

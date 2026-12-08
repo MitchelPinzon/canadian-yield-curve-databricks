@@ -642,6 +642,228 @@ the standardized indicator_value is available.
 ---
 
 
+## Statistics Canada Business Rules
+
+### BR-STATCAN-001: National CPI Series Selection
+
+**Status:** Implemented
+
+**Rule:**
+
+The analytical solution must consume the
+national All-items CPI statistical series.
+
+| Attribute | Required value |
+|---|---|
+| Statistical vector | v41690973 |
+| Geography | Canada |
+| DGUID | 2016A000011124 |
+| Product group | All-items |
+| Index reference base | 2002=100 |
+| Scalar factor | units |
+| Coordinate | 2.2 |
+
+Statistical attributes must be validated
+after vector selection.
+
+**Acceptance Criteria:**
+
+- Target vector exists.
+- No invalid statistical series attributes.
+- Original statistical identity preserved.
+
+**Implementation:**
+
+03_statcan_silver
+
+**Related ADRs:** ADR-015 and ADR-019.
+
+---
+
+### BR-STATCAN-002: Historical CPI Lookback
+
+**Status:** Implemented
+
+**Rule:**
+
+The Silver CPI dataset must preserve monthly
+observations from January 2007 through June 2026,
+inclusive.
+
+Pre-forecasting observations are retained
+for inflation feature initialization.
+
+**Acceptance Criteria:**
+
+- Expected monthly observations: 234.
+- No observations outside the defined scope.
+- No unexpected loss of in-scope observations.
+
+**Implementation:**
+
+03_statcan_silver
+
+**Related ADR:** ADR-018.
+
+---
+
+### BR-STATCAN-003: Monthly Statistical Observation Grain
+
+**Status:** Implemented
+
+**Rule:**
+
+Each Silver observation represents one
+statistical vector and monthly reference period.
+
+The logical key is:
+
+vector_id + reference_month
+
+The reference_month attribute must use DATE,
+represented by the first day of the month.
+
+The reference month does not represent the
+statistical publication date.
+
+**Acceptance Criteria:**
+
+- No duplicate logical keys.
+- No invalid monthly date conversions.
+- No missing reference months.
+- All reference dates use the first day of the month.
+
+**Implementation:**
+
+03_statcan_silver
+
+**Related ADR:** ADR-019.
+
+---
+
+### BR-STATCAN-004: CPI Numeric Integrity
+
+**Status:** Implemented
+
+**Rule:**
+
+CPI index values must be represented as DOUBLE.
+
+All required observations must contain
+finite and strictly positive numeric values.
+
+Missing CPI values and unexpected conversion
+failures must prevent Silver persistence.
+
+The original index reference base must be preserved.
+
+**Acceptance Criteria:**
+
+- Zero missing CPI values.
+- Zero unexpected numeric conversion failures.
+- Zero non-finite CPI values.
+- Zero non-positive CPI values.
+- Index reference base remains 2002=100.
+
+**Implementation:**
+
+03_statcan_silver
+
+**Related ADRs:** ADR-009 and ADR-019.
+
+---
+
+### BR-STATCAN-005: Monthly Calendar Completeness
+
+**Status:** Implemented
+
+**Rule:**
+
+The historical CPI dataset must contain
+every expected monthly reference period
+within the defined project scope.
+
+Absent required months must be treated
+as critical validation failures.
+
+No artificial monthly observations are
+introduced in Silver.
+
+**Acceptance Criteria:**
+
+- Expected and actual monthly counts reconcile.
+- Zero absent required reference months.
+- Zero unexpected reference months.
+- Complete monthly calendar coverage.
+
+**Implementation:**
+
+03_statcan_silver
+
+**Related ADR:** ADR-019.
+
+---
+
+### BR-STATCAN-006: Statistical Quality Attribute Preservation
+
+**Status:** Implemented
+
+**Rule:**
+
+Original statistical status and symbol
+attributes must remain available in Silver.
+
+Source termination markers must be assessed
+during statistical series validation.
+
+Statistical attributes must not be assigned
+unsupported interpretations.
+
+**Acceptance Criteria:**
+
+- Original status and symbol attributes preserved.
+- Termination markers assessed.
+- Unexpected statistical conditions reported
+  according to the defined validation strategy.
+
+**Implementation:**
+
+03_statcan_silver
+
+**Related ADR:** ADR-007.
+
+---
+
+### BR-STATCAN-007: CPI Availability and Analytical Boundaries
+
+**Status:** Implemented
+
+**Rule:**
+
+The has_value attribute must indicate whether
+a standardized CPI index value is available.
+
+Inflation feature calculations, publication-date
+alignment, temporal imputation, and daily
+calendar integration must not be performed
+in Statistics Canada Silver.
+
+**Acceptance Criteria:**
+
+- Zero inconsistent availability flags.
+- Standardized monthly observation grain preserved.
+- No inflation-derived features in Silver.
+- No artificial publication dates introduced.
+
+**Implementation:**
+
+03_statcan_silver
+
+**Related ADR:** ADR-019.
+
+---
+
+
 ## 4. Proposed Gold Layer Business Rules
 
 The following rules represent preliminary
@@ -759,6 +981,13 @@ will be defined during Gold development.
 | BR-FRED-005 | 02_fred_silver | Indicator and unit mapping validation | Implemented |
 | BR-FRED-006 | 02_fred_silver | Observation calendar assessment | Implemented |
 | BR-FRED-007 | 02_fred_silver | Availability flag consistency | Implemented |
+| BR-STATCAN-001 | 03_statcan_silver | Target vector and statistical attribute validation | Implemented |
+| BR-STATCAN-002 | 03_statcan_silver | Historical lookback and scope reconciliation | Implemented |
+| BR-STATCAN-003 | 03_statcan_silver | Monthly date standardization and logical key validation | Implemented |
+| BR-STATCAN-004 | 03_statcan_silver | CPI numeric integrity validation | Implemented |
+| BR-STATCAN-005 | 03_statcan_silver | Monthly calendar completeness validation | Implemented |
+| BR-STATCAN-006 | 03_statcan_silver | Statistical status and symbol assessment | Implemented |
+| BR-STATCAN-007 | 03_statcan_silver | Availability flag consistency and processing boundaries | Implemented |
 | BR-GOLD-001 | Pending | Cross-source calendar alignment |
 | BR-GOLD-002 | Pending | Temporal information availability |
 

@@ -53,6 +53,8 @@ and demonstrate evidence-based solution design.
 | ADR-029 | Construct explicit multi-horizon forecasting targets | Implemented |
 | ADR-030 | Separate model input contracts from future targets | Implemented |
 | ADR-031 | Enforce target-realization boundaries during model training | Defined; model-level enforcement pending |
+| ADR-032 | Separate distributed data engineering from local statistical computation | Implemented |
+| ADR-033 | Separate descriptive diagnostics from training-specific statistical decisions | Implemented at diagnostic level |
 
 ---
 
@@ -1956,5 +1958,117 @@ for model tuning and evaluation.
 ### Related ADRs
 
 ADR-023, ADR-026, ADR-029 and ADR-030.
+
+---
+
+## ADR-032: Separate Distributed Data Engineering from Local Statistical Computation
+
+**Status:** Implemented
+
+### Context
+
+The financial data platform processes source
+datasets of different sizes and frequencies.
+
+The original forecasting methodology relies
+on specialized Python statistical and machine
+learning libraries.
+
+The final analytical dataset is significantly
+smaller than the raw source datasets.
+
+### Decision
+
+Use PySpark and Delta Lake for governed
+data engineering and analytical preparation.
+
+Select approved historical features before
+transferring bounded analytical datasets
+to Pandas.
+
+Reuse specialized Python statistical and
+forecasting libraries for local computation.
+
+### Implementation Evidence
+
+- Selected analytical observations: 4,368.
+- Selected Spark columns: 27.
+- Pandas memory consumption: 0.7665 MiB.
+- Spark-to-Pandas record count differences: 0.
+- Statistical diagnostics implemented using
+  Statsmodels 0.15.0.
+
+### Trade-offs
+
+Local computation is appropriate for the
+current bounded analytical dataset.
+
+Larger datasets require reassessment of
+driver memory, computational complexity,
+and distributed execution strategies.
+
+### Related ADRs
+
+ADR-028, ADR-030 and ADR-031.
+
+---
+
+## ADR-033: Separate Descriptive Diagnostics from Training-Specific Statistical Decisions
+
+**Status:** Implemented at diagnostic level
+
+### Context
+
+Statistical properties may differ between
+complete historical datasets and information
+available during historical training periods.
+
+Full-sample diagnostics can introduce
+look-ahead bias if used directly for
+historical model specification.
+
+### Decision
+
+Maintain separate full-history and
+initial-training diagnostic samples.
+
+Use full-history results for descriptive
+interpretation only.
+
+Base model-specific statistical decisions
+on eligible historical training information.
+
+Preserve chronological financial observations
+while using positional indexing for
+statistical estimation.
+
+### Implementation Evidence
+
+| Metric | Full history | Initial training |
+|---|---:|---:|
+| Observations | 4,366 | 500 |
+| Potential I(1) variables | 6 | 4 |
+| AIC-selected VECM k_ar_diff | 6 | 0 |
+| Johansen trace rank | 3 | 1 |
+| Johansen maxeig rank | 3 | 1 |
+
+### Trade-offs
+
+Statistical specifications may vary
+across historical training windows.
+
+Repeated statistical estimation may
+increase forecasting computational costs.
+
+The initial training sample exhibits
+mixed stationarity evidence for two
+of the shared financial variables.
+
+Model-level enforcement remains pending.
+
+### Related ADRs
+
+ADR-024, ADR-028, ADR-030, ADR-031
+and ADR-032.
 
 ---

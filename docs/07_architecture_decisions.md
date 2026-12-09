@@ -41,6 +41,8 @@ and demonstrate evidence-based solution design.
 | ADR-017 | Use distributed Spark CSV processing for larger multidimensional datasets | Implemented |
 | ADR-018 | Extend CPI historical lookback for inflation feature engineering | Implemented |
 | ADR-019 | Enforce complete monthly CPI coverage and defer inflation features to Gold | Implemented |
+| ADR-020 | Use hybrid CPI release calendar acquisition instead of WDS releaseTime | Implemented |
+| ADR-021 | Manage historical publication metadata as governed reference data | Implemented |
 
 ---
 
@@ -1320,3 +1322,128 @@ ADR-007, ADR-009, ADR-014 and ADR-018.
 
 ---
 
+## ADR-020: Use Hybrid CPI Release Calendar Acquisition Instead of WDS releaseTime
+
+**Status:** Implemented
+
+### Context
+
+CPI publication dates are required for
+historically appropriate inflation feature
+alignment.
+
+The WDS API returned CPI values matching
+all 234 Silver observations.
+
+However, multiple historical reference
+periods shared release timestamps associated
+with much later source activity.
+
+Direct automated historical HTML calendar
+retrieval returned HTTP 403 responses.
+
+### Alternatives Considered
+
+- Direct use of WDS releaseTime.
+- Fixed monthly publication lag.
+- Automated historical HTML and PDF extraction.
+- Hybrid JSON schedule and historical reference data.
+
+### Decision
+
+Use the official Statistics Canada JSON
+release schedule combined with a versioned
+historical backfill CSV.
+
+Adapt the original Capstone methodology
+and preserve record-level source provenance
+and verification status.
+
+### Implementation Evidence
+
+| Metric | Result |
+|---|---:|
+| JSON schedule observations | 173 |
+| Historical backfill observations | 61 |
+| Total historical release dates | 234 |
+| Missing reference months | 0 |
+| Duplicate reference months | 0 |
+| Minimum publication lag | 15 days |
+| Maximum publication lag | 29 days |
+
+### Trade-offs
+
+Historical backfill data requires explicit
+provenance and maintenance.
+
+Calendar completeness does not establish
+independent verification of every release date.
+
+### Related Architecture Decisions
+
+ADR-018 and ADR-019.
+
+---
+
+## ADR-021: Manage Historical Publication Metadata as Governed Reference Data
+
+**Status:** Implemented
+
+### Context
+
+Historical publication dates represent
+reference metadata required by the Gold
+analytical integration layer.
+
+The dataset is small and has limited
+transformation complexity.
+
+### Decision
+
+Use a dedicated lightweight reference
+data pipeline combining ingestion,
+standardization, validation, and Silver
+persistence within one notebook.
+
+Preserve the original JSON response,
+historical CSV snapshot, ingestion metadata,
+and source integrity checksums.
+
+Persist the standardized calendar as:
+
+canadian_yield_curve.silver.statcan_cpi_release_calendar
+
+Keep exploratory source investigations
+separate from operational notebooks.
+
+### Rationale
+
+- Avoid unnecessary pipeline fragmentation.
+- Preserve source lineage and reproducibility.
+- Remove rejected source dependencies from Gold.
+- Support automated calendar reconciliation.
+- Maintain historical reference data under version control.
+
+### Implementation Evidence
+
+| Metric | Result |
+|---|---:|
+| Persisted calendar records | 234 |
+| Reference table columns | 10 |
+| Source checksum validations passed | 2/2 |
+| CPI-calendar matched records | 234 |
+| Persisted dataset differences | 0 |
+
+### Trade-offs
+
+The lightweight reference pipeline does
+not use separate Bronze and Silver notebooks.
+
+Historical full overwrite remains the
+current persistence strategy.
+
+### Related Architecture Decisions
+
+ADR-003, ADR-006, ADR-016 and ADR-020.
+
+---

@@ -863,6 +863,114 @@ in Statistics Canada Silver.
 
 ---
 
+## CPI Release Calendar Business Rules
+
+### BR-CALENDAR-001: Historical Publication Coverage
+
+**Status:** Implemented
+
+**Rule:**
+
+Every required CPI reference month must
+have exactly one corresponding release date.
+
+**Acceptance Criteria:**
+
+- Complete coverage of the required monthly scope.
+- Zero duplicate reference months.
+- Zero missing release dates.
+- Zero unexpected reference months.
+
+**Implementation:**
+
+04_statcan_release_calendar_ingestion
+
+**Related ADRs:** ADR-020 and ADR-021.
+
+---
+
+### BR-CALENDAR-002: Publication Date Consistency
+
+**Status:** Implemented
+
+**Rule:**
+
+CPI release dates must occur after the end
+of their corresponding reference month.
+
+Historical release dates must follow
+chronological order for the current series.
+
+Unusual publication lags must be investigated.
+
+**Acceptance Criteria:**
+
+- Positive publication lags.
+- Chronological release sequence.
+- Unusual publication lags reported.
+
+**Implementation:**
+
+04_statcan_release_calendar_ingestion
+
+**Related ADR:** ADR-020.
+
+---
+
+### BR-CALENDAR-003: Publication Source Provenance
+
+**Status:** Implemented
+
+**Rule:**
+
+Each publication calendar record must retain
+its acquisition method, source provenance,
+and verification status.
+
+Inherited dates must not be presented as
+independently verified publications.
+
+Unconfirmed scheduled events must not be
+included in the historical reference dataset.
+
+**Acceptance Criteria:**
+
+- Complete source method attributes.
+- Available source provenance.
+- Available verification status.
+- Zero scheduled_unconfirmed records.
+
+**Implementation:**
+
+04_statcan_release_calendar_ingestion
+
+**Related ADRs:** ADR-020 and ADR-021.
+
+---
+
+### BR-CALENDAR-004: CPI Calendar Reconciliation
+
+**Status:** Implemented
+
+**Rule:**
+
+The publication calendar must reconcile
+one-to-one with the standardized monthly
+CPI dataset.
+
+**Acceptance Criteria:**
+
+- Every CPI reference month has a calendar record.
+- Every calendar month has a CPI observation.
+- Joined record counts match both source datasets.
+
+**Implementation:**
+
+04_statcan_release_calendar_ingestion
+
+**Related ADR:** ADR-021.
+
+---
 
 ## 4. Proposed Gold Layer Business Rules
 
@@ -988,6 +1096,10 @@ will be defined during Gold development.
 | BR-STATCAN-005 | 03_statcan_silver | Monthly calendar completeness validation | Implemented |
 | BR-STATCAN-006 | 03_statcan_silver | Statistical status and symbol assessment | Implemented |
 | BR-STATCAN-007 | 03_statcan_silver | Availability flag consistency and processing boundaries | Implemented |
+| BR-CALENDAR-001 | ADR-020, ADR-021 | Historical publication coverage and uniqueness |
+| BR-CALENDAR-002 | ADR-020 | Publication date consistency and lag assessment |
+| BR-CALENDAR-003 | ADR-020, ADR-021 | Source provenance and verification status |
+| BR-CALENDAR-004 | ADR-021 | CPI and release calendar reconciliation |
 | BR-GOLD-001 | Pending | Cross-source calendar alignment |
 | BR-GOLD-002 | Pending | Temporal information availability |
 

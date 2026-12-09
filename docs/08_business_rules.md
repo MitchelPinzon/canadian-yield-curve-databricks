@@ -980,6 +980,146 @@ analytical requirements.
 They are not yet implemented and will be refined
 after FRED and Statistics Canada integration.
 
+## Gold CPI Temporal Feature Business Rules
+
+### BR-CPI-GOLD-001: Native Frequency Inflation Calculation
+
+**Status:** Implemented
+
+**Rule:**
+
+Monthly and annual CPI inflation must be
+calculated using consecutive monthly
+CPI index observations before daily integration.
+
+**Acceptance Criteria:**
+
+- Monthly CPI reference calendar is complete.
+- MoM uses the CPI index from one month earlier.
+- YoY uses the CPI index from twelve months earlier.
+- Zero formula validation errors.
+
+**Implementation:**
+
+01_cpi_temporal_features
+
+**Related ADR:** ADR-022.
+
+---
+
+### BR-CPI-GOLD-002: Historical Feature Initialization
+
+**Status:** Implemented
+
+**Rule:**
+
+Inflation features must remain NULL until
+sufficient historical CPI observations
+are available.
+
+Backward filling and artificial initialization
+are not permitted.
+
+**Acceptance Criteria:**
+
+- One expected initial MoM NULL.
+- Twelve expected initial YoY NULLs.
+- Zero unexpected feature NULLs.
+- Zero premature feature values.
+
+**Implementation:**
+
+01_cpi_temporal_features
+
+**Related ADRs:** ADR-018 and ADR-022.
+
+---
+
+### BR-CPI-GOLD-003: CPI Information Availability
+
+**Status:** Implemented at monthly feature level
+
+**Rule:**
+
+CPI information availability must be derived
+from the historical publication date.
+
+Under the end-of-day forecasting policy,
+available_from_date equals release_date.
+
+**Acceptance Criteria:**
+
+- Complete release date coverage.
+- Complete availability date coverage.
+- Zero invalid availability dates.
+- Availability policy explicitly recorded.
+
+**Implementation:**
+
+01_cpi_temporal_features
+
+**Related ADR:** ADR-023.
+
+---
+
+### BR-CPI-GOLD-004: Forecasting Cutoff Eligibility
+
+**Status:** Implemented at monthly feature level;
+daily enforcement pending
+
+**Rule:**
+
+Monthly CPI observations may be retained
+after the forecasting availability cutoff.
+
+However, they must not be consumed by daily
+forecasting records preceding available_from_date.
+
+**Acceptance Criteria:**
+
+- Valid initial forecasting CPI availability.
+- Correct final eligible monthly observation.
+- Identification of post-cutoff releases.
+- Downstream daily temporal enforcement.
+
+**Implementation:**
+
+01_cpi_temporal_features
+
+02_integrated_financial_dataset (pending)
+
+**Related ADR:** ADR-023.
+
+---
+
+### BR-CPI-GOLD-005: Forecasting Feature Compatibility
+
+**Status:** Implemented
+
+**Rule:**
+
+YoY inflation remains the primary CPI
+indicator for the original forecasting
+model specification.
+
+MoM inflation is retained as a complementary
+analytical feature.
+
+**Acceptance Criteria:**
+
+- Both inflation features are available in Gold.
+- Original YoY methodology is preserved.
+- MoM is not automatically introduced
+  into the original model specification.
+
+**Implementation:**
+
+01_cpi_temporal_features
+
+**Related ADR:** ADR-022.
+
+---
+
 ### BR-GOLD-001: Reference Financial Calendar
 
 **Status:** Proposed
@@ -1102,6 +1242,11 @@ will be defined during Gold development.
 | BR-CALENDAR-004 | ADR-021 | CPI and release calendar reconciliation |
 | BR-GOLD-001 | Pending | Cross-source calendar alignment |
 | BR-GOLD-002 | Pending | Temporal information availability |
+| BR-CPI-GOLD-001 | ADR-022 | Native frequency inflation calculation and formula accuracy |
+| BR-CPI-GOLD-002 | ADR-018, ADR-022 | Historical feature initialization |
+| BR-CPI-GOLD-003 | ADR-023 | Publication-date information availability |
+| BR-CPI-GOLD-004 | ADR-023 | Forecasting cutoff eligibility |
+| BR-CPI-GOLD-005 | ADR-022 | Original forecasting feature compatibility |
 
 ---
 

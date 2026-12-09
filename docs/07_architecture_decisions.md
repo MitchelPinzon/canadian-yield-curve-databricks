@@ -43,6 +43,8 @@ and demonstrate evidence-based solution design.
 | ADR-019 | Enforce complete monthly CPI coverage and defer inflation features to Gold | Implemented |
 | ADR-020 | Use hybrid CPI release calendar acquisition instead of WDS releaseTime | Implemented |
 | ADR-021 | Manage historical publication metadata as governed reference data | Implemented |
+| ADR-022 | Calculate inflation features at native monthly frequency | Implemented |
+| ADR-023 | Establish date-level CPI information availability policy | Implemented |
 
 ---
 
@@ -1445,5 +1447,121 @@ current persistence strategy.
 ### Related Architecture Decisions
 
 ADR-003, ADR-006, ADR-016 and ADR-020.
+
+---
+
+## ADR-022: Calculate Inflation Features at Native Monthly Frequency
+
+**Status:** Implemented
+
+### Context
+
+CPI observations are monthly, while financial
+market observations are daily.
+
+Calculating inflation after daily forward filling
+would distort the interpretation of monthly and
+annual historical changes.
+
+### Decision
+
+Preserve the original Capstone methodology by
+calculating inflation at its native monthly
+frequency before daily financial integration.
+
+Use PySpark Window functions to construct
+one-month and twelve-month historical CPI lags.
+
+Retain YoY inflation as the primary forecasting
+indicator and MoM inflation as a complementary
+analytical feature.
+
+### Implementation Evidence
+
+| Metric | Result |
+|---|---:|
+| Monthly observations | 234 |
+| Available MoM features | 233 |
+| Available YoY features | 222 |
+| Expected MoM initialization NULLs | 1 |
+| Expected YoY initialization NULLs | 12 |
+| Unexpected missing features | 0 |
+| Formula validation errors | 0 |
+
+### Trade-offs
+
+Historical initialization requires sufficient
+monthly lookback observations.
+
+Expected initialization NULLs are preserved
+rather than artificially imputed.
+
+### Related Architecture Decisions
+
+ADR-018, ADR-019 and ADR-020.
+
+---
+
+## ADR-023: Establish Date-Level CPI Information Availability Policy
+
+**Status:** Implemented
+
+### Context
+
+The CPI reference month does not represent
+the date when the indicator became publicly
+available.
+
+Forecasting features must distinguish statistical
+reference periods from information availability.
+
+### Decision
+
+Maintain release_date and available_from_date
+as separate analytical attributes.
+
+The initial availability policy assumes
+end-of-day forecasting.
+
+Under this policy, available_from_date equals
+the reported historical release_date.
+
+Preserve publication verification status and
+independent source lineage for CPI observations
+and calendar metadata.
+
+Retain valid monthly observations published
+after the forecasting cutoff.
+
+Downstream daily integration must prevent
+their premature use.
+
+### Implementation Evidence
+
+| Metric | Result |
+|---|---|
+| First forecasting date | 2009-01-02 |
+| Initial eligible CPI reference month | November 2008 |
+| Initial eligible CPI YoY | 1.9660% |
+| Final forecasting date | 2026-06-30 |
+| Final eligible CPI reference month | May 2026 |
+| Final eligible CPI YoY | 3.2258% |
+| Post-cutoff monthly releases | 1 |
+| Invalid availability dates | 0 |
+
+### Trade-offs
+
+The policy does not reconstruct intraday
+publication timestamps or historical CPI vintages.
+
+Historical publication verification limitations
+are retained in the analytical dataset.
+
+Full daily temporal alignment must be validated
+in the downstream integration component.
+
+### Related Architecture Decisions
+
+ADR-018, ADR-020, ADR-021 and ADR-022.
 
 ---

@@ -49,6 +49,10 @@ and demonstrate evidence-based solution design.
 | ADR-025 | Apply indicator-specific bounded forward fill | Implemented |
 | ADR-026 | Estimate DFF availability using a US financial calendar proxy | Implemented |
 | ADR-027 | Integrate temporal indicators using availability intervals | Implemented |
+| ADR-028 | Preserve reusable financial feature transformations in Gold | Implemented |
+| ADR-029 | Construct explicit multi-horizon forecasting targets | Implemented |
+| ADR-030 | Separate model input contracts from future targets | Implemented |
+| ADR-031 | Enforce target-realization boundaries during model training | Defined; model-level enforcement pending |
 
 ---
 
@@ -1760,5 +1764,197 @@ require reassessment at larger scales.
 ### Related ADRs
 
 ADR-023, ADR-024 and ADR-026.
+
+---
+
+## ADR-028: Preserve Reusable Financial Feature Transformations in Gold
+
+**Status:** Implemented
+
+### Context
+
+The original Capstone uses financial levels
+and first differences across multiple
+forecasting methodologies.
+
+Different models require different historical
+lags, rolling features, and sequence lengths.
+
+### Decision
+
+Implement common financial level and
+first-difference transformations in Gold.
+
+Preserve the original six-variable
+shared feature specification.
+
+Keep algorithm-specific transformations
+within downstream forecasting modules.
+
+Preserve historical initialization NULLs.
+
+### Implementation Evidence
+
+- Financial observations: 4,368.
+- First-differenced features: 11.
+- Complete shared level observations: 4,367.
+- Complete shared differenced observations: 4,366.
+- First-difference formula errors: 0.
+
+### Trade-offs
+
+Model-specific training datasets require
+additional downstream transformations.
+
+Differencing does not independently
+establish statistical stationarity.
+
+### Related ADRs
+
+ADR-024, ADR-025 and ADR-026.
+
+---
+
+## ADR-029: Construct Explicit Multi-Horizon Forecasting Targets
+
+**Status:** Implemented
+
+### Context
+
+The original forecasting methodology evaluates
+multiple financial prediction horizons.
+
+Target construction must preserve the
+chronological reference calendar.
+
+### Decision
+
+Construct future target dates, future spread
+levels, and cumulative spread changes for
+1-, 5-, and 20-day financial horizons.
+
+Use consecutive Canadian reference-calendar
+positions rather than elapsed calendar days.
+
+Preserve observations without realized
+future targets for inference purposes.
+
+### Implementation Evidence
+
+| Horizon | Available targets |
+|---|---:|
+| 1 | 4,367 |
+| 5 | 4,363 |
+| 20 | 4,348 |
+
+- Invalid target assignments: 0.
+- Cumulative change validation errors: 0.
+
+### Trade-offs
+
+Future labels remain NULL near the
+historical dataset boundary.
+
+Model-specific eligibility must be evaluated
+separately for each forecasting horizon.
+
+### Related ADRs
+
+ADR-024 and ADR-028.
+
+---
+
+## ADR-030: Separate Model Input Contracts from Future Targets
+
+**Status:** Implemented at Gold contract level
+
+### Context
+
+Forecasting datasets contain historical
+predictors and future realized outcomes.
+
+Automatic numerical column selection
+may accidentally introduce future information.
+
+### Decision
+
+Define explicit base model feature contracts
+for univariate and multivariate forecasting.
+
+Separate historical features from
+future target attributes and
+target-dependent eligibility indicators.
+
+Downstream forecasting modules must
+consume explicit approved feature lists.
+
+### Implementation Evidence
+
+- Approved base feature contracts: 4.
+- Shared multivariate features: 6.
+- Future target attributes: 9.
+- Forbidden columns in approved contracts: 0.
+
+### Trade-offs
+
+New model features require explicit
+contract updates.
+
+Model-level enforcement remains
+a downstream responsibility.
+
+### Related ADRs
+
+ADR-028 and ADR-029.
+
+---
+
+## ADR-031: Enforce Target-Realization Boundaries During Model Training
+
+**Status:** Defined; model-level enforcement pending
+
+### Context
+
+A forecast origin may precede a training
+cutoff while its corresponding future
+target occurs after that cutoff.
+
+Origin-only filtering is insufficient
+for historically valid supervised training.
+
+### Decision
+
+Require realized target dates to be
+less than or equal to the applicable
+training cutoff.
+
+Evaluate model-specific lookback
+requirements independently.
+
+Fit preprocessing transformations
+using eligible training information only.
+
+### Implementation Evidence
+
+A 20-day horizon training cutoff simulation
+was performed for 2020-12-31.
+
+- Origin-only training records: 2,997.
+- Target-aware eligible records: 2,977.
+- Premature training labels identified: 20.
+- Latest eligible training target: 2020-12-31.
+
+### Trade-offs
+
+Longer forecasting horizons reduce the
+number of eligible supervised examples
+near training boundaries.
+
+Chronological validation is required
+for model tuning and evaluation.
+
+### Related ADRs
+
+ADR-023, ADR-026, ADR-029 and ADR-030.
 
 ---

@@ -1305,7 +1305,7 @@ actually used in their calculations.
 
 ### BR-GOLD-007: Model Feature Availability
 
-**Status:** Implemented at integrated dataset level
+**Status:** Implemented at base feature and target eligibility level
 
 **Rule:**
 
@@ -1331,9 +1331,151 @@ downstream.
 
 02_integrated_financial_dataset
 
-03_forecasting_features_and_targets (pending)
+03_forecasting_features_and_targets
 
 **Related ADRs:** ADR-024 and ADR-026.
+
+---
+
+### BR-GOLD-008: Historical First-Difference Calculation
+
+**Status:** Implemented
+
+**Rule:**
+
+First differences must use consecutive
+historical financial reference observations.
+
+Expected initialization NULLs must not
+be replaced with artificial values.
+
+**Acceptance Criteria:**
+
+- Continuous financial reference sequence.
+- Correct first-difference calculations.
+- Zero unexpected initialization NULLs.
+- Original financial levels remain unchanged.
+
+**Implementation:**
+
+03_forecasting_features_and_targets
+
+**Related ADR:** ADR-028.
+
+---
+
+### BR-GOLD-009: Multi-Horizon Forecasting Target Alignment
+
+**Status:** Implemented
+
+**Rule:**
+
+Forecasting targets must correspond
+exactly to the selected number of future
+financial reference-calendar steps.
+
+Cumulative future changes must equal
+future spread levels minus origin levels.
+
+**Acceptance Criteria:**
+
+- Valid target date alignment.
+- Valid future spread levels.
+- Correct cumulative future changes.
+- Expected future boundary NULLs preserved.
+
+**Implementation:**
+
+03_forecasting_features_and_targets
+
+**Related ADR:** ADR-029.
+
+---
+
+### BR-GOLD-010: Explicit Model Feature Contracts
+
+**Status:** Implemented at Gold contract level
+
+**Rule:**
+
+Forecasting models must use explicitly
+approved historical feature columns.
+
+Future target attributes and
+target-dependent eligibility flags
+must not be used as predictors.
+
+**Acceptance Criteria:**
+
+- Approved model feature contracts exist.
+- Required historical columns are available.
+- No forbidden future attributes appear
+  in approved feature contracts.
+
+**Implementation:**
+
+03_forecasting_features_and_targets
+
+Downstream forecasting modules (pending)
+
+**Related ADR:** ADR-030.
+
+---
+
+### BR-GOLD-011: Training Target Realization
+
+**Status:** Defined and demonstrated;
+model-level enforcement pending
+
+**Rule:**
+
+A supervised training example is eligible
+only when its target has been realized
+by the applicable training cutoff.
+
+**Acceptance Criteria:**
+
+- Training origins do not exceed the cutoff.
+- Training target dates do not exceed the cutoff.
+- Model-specific historical lookbacks are satisfied.
+- Preprocessing uses eligible training data only.
+
+**Implementation:**
+
+03_forecasting_features_and_targets
+
+Downstream forecasting modules (pending)
+
+**Related ADR:** ADR-031.
+
+---
+
+### BR-GOLD-012: Forecasting Inference Boundary
+
+**Status:** Implemented at base feature level
+
+**Rule:**
+
+Financial observations must not be
+discarded solely because their future
+forecasting targets are unknown.
+
+Observations with complete historical
+features remain available for downstream
+inference input construction.
+
+**Acceptance Criteria:**
+
+- Latest financial observation preserved.
+- Unknown future targets remain NULL.
+- Historical feature availability is explicit.
+- No artificial future target values.
+
+**Implementation:**
+
+03_forecasting_features_and_targets
+
+**Related ADRs:** ADR-029 and ADR-030.
 
 ---
 
@@ -1373,6 +1515,11 @@ downstream.
 | BR-GOLD-005 | ADR-024 | Yield spread consistency |
 | BR-GOLD-006 | ADR-025, ADR-026, ADR-027 | Effective source observation lineage |
 | BR-GOLD-007 | ADR-024, ADR-026 | Shared feature availability |
+| BR-GOLD-008 | ADR-028 | Historical first-difference accuracy |
+| BR-GOLD-009 | ADR-029 | Multi-horizon target alignment |
+| BR-GOLD-010 | ADR-030 | Explicit model input contracts |
+| BR-GOLD-011 | ADR-031 | Training target-realization boundaries |
+| BR-GOLD-012 | ADR-029, ADR-030 | Inference boundary preservation |
 | BR-CPI-GOLD-001 | ADR-022 | Native frequency inflation calculation and formula accuracy |
 | BR-CPI-GOLD-002 | ADR-018, ADR-022 | Historical feature initialization |
 | BR-CPI-GOLD-003 | ADR-023 | Publication-date information availability |

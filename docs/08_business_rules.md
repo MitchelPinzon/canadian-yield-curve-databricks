@@ -1064,8 +1064,7 @@ available_from_date equals release_date.
 
 ### BR-CPI-GOLD-004: Forecasting Cutoff Eligibility
 
-**Status:** Implemented at monthly feature level;
-daily enforcement pending
+**Status:** Implemented
 
 **Rule:**
 
@@ -1086,7 +1085,7 @@ forecasting records preceding available_from_date.
 
 01_cpi_temporal_features
 
-02_integrated_financial_dataset (pending)
+02_integrated_financial_dataset
 
 **Related ADR:** ADR-023.
 
@@ -1120,94 +1119,221 @@ analytical feature.
 
 ---
 
-### BR-GOLD-001: Reference Financial Calendar
+### BR-GOLD-001: Canadian Financial Reference Calendar
 
-**Status:** Proposed
+**Status:** Implemented
 
-**Business Requirement**
+**Rule:**
 
-Establish a consistent reference calendar for
-Canadian yield curve analysis and forecasting.
+The integrated daily financial dataset must
+use observed dates containing complete
+Canadian yield curves.
 
-**Proposed Business Logic**
+External indicators must not change
+the reference calendar grain.
 
-Use Bank of Canada observation dates containing
-a complete yield curve as the initial reference
-calendar for the integrated forecasting dataset.
+Canadian bond yields must not be imputed.
 
-Additional data sources will be aligned to
-this reference calendar.
+**Acceptance Criteria:**
 
-**Rationale**
+- Unique financial reference dates.
+- Complete Canadian yield curves.
+- Reference calendar preservation.
+- Zero modifications to observed Canadian yields.
 
-The Canadian yield curve is the primary subject
-of the forecasting solution.
+**Implementation:**
 
-Using its availability as the reference calendar
-prioritizes observations containing the financial
-indicators required for the analytical target.
+02_integrated_financial_dataset
 
-**Preliminary Evidence**
-
-The initial Bank of Canada dataset contains
-4,368 dates with complete yield curves.
-
-**Pending Decisions**
-
-- Cross-source calendar alignment.
-- United States financial market holidays.
-- Monthly macroeconomic publication schedules.
-- Missing value treatment thresholds.
-- Final forecasting dataset coverage.
-
-**Related Business Rules**
-
-- BR-BOC-003
-- BR-BOC-004
+**Related ADR:** ADR-024.
 
 ---
 
-### BR-GOLD-002: Prevention of Temporal Information Leakage
+### BR-GOLD-002: Temporal Information Eligibility
 
-**Status:** Proposed
+**Status:** Implemented under documented availability policies
 
-**Business Requirement**
+**Rule:**
 
-Ensure historical forecasting features contain
-only information that would have been available
-at the corresponding prediction time.
+Daily forecasting indicators must not use
+observations preceding their assigned
+information availability dates.
 
-**Proposed Business Logic**
+Temporal integration must select the latest
+eligible observation.
 
-Downstream temporal transformations must avoid
-using future observations to construct
-historical predictor values.
+**Acceptance Criteria:**
 
-Macroeconomic indicators should be aligned
-according to information availability rather
-than reference dates alone, when applicable.
+- Zero future CPI availability assignments.
+- Zero future estimated DFF availability assignments.
+- Zero latest eligible date mismatches.
+- Historical source dates remain traceable.
 
-**Proposed Acceptance Criteria**
+**Limitations:**
 
-- No backward filling of forecasting features
-  using future observations.
-- Rolling features must respect prediction-time
-  information availability.
-- Monthly macroeconomic indicators must account
-  for publication timing.
-- Forecasting targets must remain separate
-  from predictor information.
+Historical data vintages and exact publication
+timestamps are not fully reconstructed.
 
-**Pending Decisions**
+DFF availability uses a documented proxy policy.
 
-- Maximum forward-fill limits.
-- CPI publication-date alignment.
-- Historical source revision handling.
-- Forecasting feature and target construction.
-- Temporal training and evaluation strategy.
+Model-level temporal validation remains
+a downstream responsibility.
 
-Detailed implementation and validation
-will be defined during Gold development.
+**Implementation:**
+
+01_cpi_temporal_features
+
+02_integrated_financial_dataset
+
+**Related ADRs:** ADR-023, ADR-026 and ADR-027.
+
+### BR-GOLD-003: Bounded Financial Indicator Imputation
+
+**Status:** Implemented
+
+**Rule:**
+
+Missing BoC overnight rates and US Treasury
+10Y yields may be forward-filled using
+historical observed values.
+
+The maximum fill distance is two Canadian
+reference-calendar steps.
+
+**Acceptance Criteria:**
+
+- Original observed values remain unchanged.
+- Imputation uses historical observations only.
+- Imputation distance remains within the limit.
+- Imputed values match their effective source.
+
+**Implementation:**
+
+02_integrated_financial_dataset
+
+**Related ADR:** ADR-025.
+
+---
+
+### BR-GOLD-004: Federal Funds Rate Availability
+
+**Status:** Implemented under proxy policy
+
+**Rule:**
+
+DFF analytical values must use the latest
+eligible observation according to the
+documented US proxy availability calendar.
+
+Original same-date observations must be retained.
+
+Expected initialization gaps must not
+be backward-filled.
+
+**Acceptance Criteria:**
+
+- Effective source date precedes availability date.
+- Availability date does not exceed financial date.
+- Latest eligible observation is selected.
+- Original source value remains traceable.
+
+**Implementation:**
+
+02_integrated_financial_dataset
+
+**Related ADRs:** ADR-026 and ADR-027.
+
+---
+
+### BR-GOLD-005: Yield Spread Consistency
+
+**Status:** Implemented
+
+**Rule:**
+
+Canadian yield spreads must be calculated
+from observed Canadian sovereign yields.
+
+The 10Y-2Y spread must equal the sum of
+the 10Y-5Y and 5Y-2Y spreads.
+
+A negative 10Y-2Y spread identifies
+an inverted yield curve.
+
+**Acceptance Criteria:**
+
+- Complete yield spread availability.
+- Valid spread arithmetic.
+- Consistent inversion classification.
+- No artificial modification of source yields.
+
+**Implementation:**
+
+02_integrated_financial_dataset
+
+**Related ADR:** ADR-024.
+
+---
+
+### BR-GOLD-006: Integrated Dataset Lineage
+
+**Status:** Implemented
+
+**Rule:**
+
+Integrated analytical indicators must
+retain source lineage information.
+
+Imputed or availability-adjusted FRED
+indicators must reference the observations
+actually used in their calculations.
+
+**Acceptance Criteria:**
+
+- Complete applicable ingestion identifiers.
+- Effective source observation dates retained.
+- Selected FRED values match source values.
+- CPI and calendar lineage remain traceable.
+
+**Implementation:**
+
+02_integrated_financial_dataset
+
+**Related ADRs:** ADR-025, ADR-026 and ADR-027.
+
+---
+
+### BR-GOLD-007: Model Feature Availability
+
+**Status:** Implemented at integrated dataset level
+
+**Rule:**
+
+The integrated financial dataset must
+preserve reference dates independently
+of model-specific eligibility.
+
+Shared feature completeness must be
+explicitly identified.
+
+Model-specific historical initialization
+and target eligibility must be evaluated
+downstream.
+
+**Acceptance Criteria:**
+
+- Complete reference calendar preservation.
+- Explicit shared feature completeness flag.
+- Expected initialization gaps retained.
+- No premature removal of financial observations.
+
+**Implementation:**
+
+02_integrated_financial_dataset
+
+03_forecasting_features_and_targets (pending)
+
+**Related ADRs:** ADR-024 and ADR-026.
 
 ---
 
@@ -1240,8 +1366,13 @@ will be defined during Gold development.
 | BR-CALENDAR-002 | ADR-020 | Publication date consistency and lag assessment |
 | BR-CALENDAR-003 | ADR-020, ADR-021 | Source provenance and verification status |
 | BR-CALENDAR-004 | ADR-021 | CPI and release calendar reconciliation |
-| BR-GOLD-001 | Pending | Cross-source calendar alignment |
-| BR-GOLD-002 | Pending | Temporal information availability |
+| BR-GOLD-001 | ADR-024 | Canadian reference calendar preservation |
+| BR-GOLD-002 | ADR-023, ADR-026, ADR-027 | Temporal information eligibility |
+| BR-GOLD-003 | ADR-025 | Bounded indicator-specific imputation |
+| BR-GOLD-004 | ADR-026, ADR-027 | Estimated DFF availability |
+| BR-GOLD-005 | ADR-024 | Yield spread consistency |
+| BR-GOLD-006 | ADR-025, ADR-026, ADR-027 | Effective source observation lineage |
+| BR-GOLD-007 | ADR-024, ADR-026 | Shared feature availability |
 | BR-CPI-GOLD-001 | ADR-022 | Native frequency inflation calculation and formula accuracy |
 | BR-CPI-GOLD-002 | ADR-018, ADR-022 | Historical feature initialization |
 | BR-CPI-GOLD-003 | ADR-023 | Publication-date information availability |

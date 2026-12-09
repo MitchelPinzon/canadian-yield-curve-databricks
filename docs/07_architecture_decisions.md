@@ -45,6 +45,10 @@ and demonstrate evidence-based solution design.
 | ADR-021 | Manage historical publication metadata as governed reference data | Implemented |
 | ADR-022 | Calculate inflation features at native monthly frequency | Implemented |
 | ADR-023 | Establish date-level CPI information availability policy | Implemented |
+| ADR-024 | Establish Canadian yield curve reference calendar | Implemented |
+| ADR-025 | Apply indicator-specific bounded forward fill | Implemented |
+| ADR-026 | Estimate DFF availability using a US financial calendar proxy | Implemented |
+| ADR-027 | Integrate temporal indicators using availability intervals | Implemented |
 
 ---
 
@@ -1563,5 +1567,198 @@ in the downstream integration component.
 ### Related Architecture Decisions
 
 ADR-018, ADR-020, ADR-021 and ADR-022.
+
+---
+
+## ADR-024: Establish Canadian Yield Curve Reference Calendar
+
+**Status:** Implemented
+
+### Context
+
+Canadian and US financial indicators follow
+different observation calendars.
+
+A common analytical calendar is required
+for downstream yield curve forecasting.
+
+### Decision
+
+Use Bank of Canada dates containing complete
+observed Canadian yield curves as the
+financial reference calendar.
+
+Preserve all eligible Canadian reference dates
+through left joins with external indicators.
+
+Do not impute Canadian bond yields.
+
+### Implementation Evidence
+
+- Original BoC observations: 4,552.
+- Eligible reference dates: 4,368.
+- Excluded incomplete yield curves: 184.
+- Reference calendar preservation: 100%.
+- Canadian financial preservation differences: 0.
+
+### Trade-offs
+
+Dates without complete Canadian yield curves
+remain available in Silver but are excluded
+from this analytical product.
+
+### Related ADRs
+
+ADR-007 and ADR-014.
+
+---
+
+## ADR-025: Apply Indicator-Specific Bounded Forward Fill
+
+**Status:** Implemented
+
+### Context
+
+Cross-market calendar differences and isolated
+missing observations produce gaps in daily
+financial indicators.
+
+### Decision
+
+Apply forward fill only to the BoC overnight
+rate and US Treasury 10Y yield.
+
+Limit imputation to two Canadian reference-calendar
+steps from the last observed value.
+
+Preserve observed values, imputation flags,
+effective source dates, and fill distances.
+
+### Implementation Evidence
+
+- Overnight rate imputations: 2.
+- US Treasury 10Y imputations: 79.
+- Maximum applied fill distance: 1.
+- Remaining NULLs in both indicators: 0.
+- Forward-fill integrity validations: 6/6 passed.
+
+### Trade-offs
+
+Reference-calendar distance is different
+from elapsed calendar-day distance.
+
+The selected source is the latest observed
+value within the Canadian reference calendar,
+not necessarily the complete source calendar.
+
+### Related ADRs
+
+ADR-007, ADR-014 and ADR-024.
+
+---
+
+## ADR-026: Estimate DFF Availability Using a US Financial Calendar Proxy
+
+**Status:** Implemented
+
+### Context
+
+DFF observation dates do not necessarily
+represent public information availability.
+
+Using same-date DFF values may introduce
+temporal inconsistencies in forecasting.
+
+### Decision
+
+Estimate DFF availability using the next date
+with a valid DGS10 observation.
+
+Preserve both the original same-date DFF value
+and the availability-adjusted analytical value.
+
+Preserve the effective source date and
+estimated availability date.
+
+Retain expected initialization NULLs.
+
+### Implementation Evidence
+
+- US proxy calendar observations: 4,375.
+- Eligible daily DFF observations: 4,367.
+- Expected initialization NULLs: 1.
+- Different from same-date values: 1,001.
+- Invalid temporal assignments: 0.
+
+### Trade-offs
+
+The DGS10 calendar is not an official
+historical DFF publication calendar.
+
+Historical release times and data vintages
+are not independently reconstructed.
+
+The policy is an explicit MVP approximation.
+
+### Related ADRs
+
+ADR-014 and ADR-024.
+
+---
+
+## ADR-027: Integrate Temporal Indicators Using Availability Intervals
+
+**Status:** Implemented
+
+### Context
+
+Monthly CPI and availability-adjusted DFF
+require temporal rather than equality-based
+financial integration.
+
+### Decision
+
+Construct non-overlapping availability
+intervals using PySpark Window functions.
+
+Use inclusive lower boundaries and
+exclusive upper boundaries.
+
+Preserve every Canadian reference date
+through temporal left joins.
+
+Validate latest eligible assignments
+using an independent maximum-date calculation.
+
+### Implementation Evidence
+
+- Integrated daily records: 4,368.
+- Available daily CPI YoY values: 4,368.
+- Invalid CPI temporal assignments: 0.
+- Invalid DFF temporal assignments: 0.
+- Latest eligible CPI mismatches: 0.
+- Latest eligible DFF mismatches: 0.
+
+### Physical Execution Assessment
+
+The initial adaptive plan uses Photon
+broadcast hash and nested loop joins.
+
+Temporal operations require chronological
+sorting and global Window processing.
+
+No measured runtime improvement is claimed.
+
+### Trade-offs
+
+Broadcast nested loop joins may become
+expensive as source datasets grow.
+
+Global windows and repeated source processing
+require reassessment at larger scales.
+
+### Related ADRs
+
+ADR-023, ADR-024 and ADR-026.
 
 ---

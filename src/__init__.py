@@ -1,0 +1,1 @@
+"""Canadian yield curve analytics and forecasting package."""

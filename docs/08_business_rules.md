@@ -1394,7 +1394,8 @@ future spread levels minus origin levels.
 
 ### BR-GOLD-010: Explicit Model Feature Contracts
 
-**Status:** Implemented at Gold contract level
+**Status:** Implemented at Gold and reusable framework levels;
+individual model enforcement pending
 
 **Rule:**
 
@@ -1416,6 +1417,10 @@ must not be used as predictors.
 
 03_forecasting_features_and_targets
 
+src/model_features.py
+
+src/forecasting_data.py
+
 Downstream forecasting modules (pending)
 
 **Related ADR:** ADR-030.
@@ -1424,8 +1429,8 @@ Downstream forecasting modules (pending)
 
 ### BR-GOLD-011: Training Target Realization
 
-**Status:** Defined and demonstrated;
-model-level enforcement pending
+**Status:** Implemented and validated at reusable framework level;
+individual model enforcement pending
 
 **Rule:**
 
@@ -1443,6 +1448,8 @@ by the applicable training cutoff.
 **Implementation:**
 
 03_forecasting_features_and_targets
+
+src/forecasting_validation.py
 
 Downstream forecasting modules (pending)
 
@@ -1476,6 +1483,106 @@ inference input construction.
 03_forecasting_features_and_targets
 
 **Related ADRs:** ADR-029 and ADR-030.
+
+---
+
+## Forecasting Business Rules
+
+### BR-FORECAST-001: Comparable Forecasting Evaluation
+
+**Status:** Implemented at framework level
+
+**Rule:**
+
+Forecasting model comparisons must use
+identical forecast origins, target dates,
+horizons, and realized reference values.
+
+Validation targets must respect the
+applicable validation period boundary.
+
+**Acceptance Criteria:**
+
+- Unique forecasting keys.
+- Matching forecast origins.
+- Matching target dates and horizons.
+- Matching realized reference values.
+- No validation targets crossing into
+  the test period.
+
+**Implementation:**
+
+src/forecasting_validation.py
+
+src/forecasting_predictions.py
+
+**Related ADR:** ADR-035.
+
+---
+
+### BR-FORECAST-002: Standardized Forecasting Metrics
+
+**Status:** Implemented at framework level
+
+**Rule:**
+
+Forecasting models must use consistent
+evaluation metric definitions.
+
+Level-based and change-based predictions
+must be converted to a common level-based
+evaluation contract.
+
+Invalid predictions must not be
+silently excluded.
+
+**Acceptance Criteria:**
+
+- Valid finite prediction values.
+- Consistent forecasting metric definitions.
+- Random Walk benchmark evaluated on
+  identical observations.
+- Explicit floating-point direction handling.
+
+**Implementation:**
+
+src/forecasting_metrics.py
+
+src/forecasting_predictions.py
+
+**Related ADRs:** ADR-034 and ADR-035.
+
+---
+
+### BR-FORECAST-003: Forecasting Experiment Traceability
+
+**Status:** Implemented at framework level
+
+**Rule:**
+
+Official forecasting evaluation runs must
+retain model configurations, evaluation
+metrics, prediction artifacts, and
+source version metadata.
+
+Infrastructure validation runs must
+remain distinguishable from official
+model evaluation runs.
+
+**Acceptance Criteria:**
+
+- Identifiable model and horizon.
+- Identifiable evaluation period.
+- Recorded source Delta version.
+- Persisted evaluation metrics.
+- Persisted prediction artifacts.
+- Explicit run classification.
+
+**Implementation:**
+
+src/experiment_tracking.py
+
+**Related ADR:** ADR-036.
 
 ---
 
@@ -1525,6 +1632,9 @@ inference input construction.
 | BR-CPI-GOLD-003 | ADR-023 | Publication-date information availability |
 | BR-CPI-GOLD-004 | ADR-023 | Forecasting cutoff eligibility |
 | BR-CPI-GOLD-005 | ADR-022 | Original forecasting feature compatibility |
+| BR-FORECAST-001 | ADR-035 | Comparable forecasting evaluation |
+| BR-FORECAST-002 | ADR-034, ADR-035 | Standardized forecasting metrics |
+| BR-FORECAST-003 | ADR-036 | Forecasting experiment traceability |
 
 ---
 

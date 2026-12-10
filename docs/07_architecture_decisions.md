@@ -55,6 +55,9 @@ and demonstrate evidence-based solution design.
 | ADR-031 | Enforce target-realization boundaries during model training | Defined; model-level enforcement pending |
 | ADR-032 | Separate distributed data engineering from local statistical computation | Implemented |
 | ADR-033 | Separate descriptive diagnostics from training-specific statistical decisions | Implemented at diagnostic level |
+| ADR-034 | Centralize reusable forecasting utilities | Implemented |
+| ADR-035 | Establish common chronological evaluation protocol | Implemented at framework level |
+| ADR-036 | Centralize forecasting experiment tracking with MLflow | Implemented at framework level |
 
 ---
 
@@ -2070,5 +2073,147 @@ Model-level enforcement remains pending.
 
 ADR-024, ADR-028, ADR-030, ADR-031
 and ADR-032.
+
+---
+
+## ADR-034: Centralize Reusable Forecasting Utilities
+
+**Status:** Implemented
+
+### Context
+
+The original forecasting models share data
+loading, feature selection, temporal validation,
+prediction alignment, and evaluation requirements.
+
+Duplicating these responsibilities across
+notebooks increases maintenance risk.
+
+### Decision
+
+Implement reusable Python modules within src/.
+
+Use notebooks for configuration, execution,
+validation, and presentation.
+
+Preserve explicit historical feature contracts
+and standardized prediction outputs.
+
+### Implementation Evidence
+
+- Governed forecasting observations: 4,368.
+- Approved base feature contracts: 4.
+- Future feature rejection test passed.
+- Prediction alignment rejection test passed.
+- Synthetic metric validations passed.
+
+### Trade-offs
+
+Shared utilities require consistent interfaces
+and dependency management.
+
+Model-specific transformations remain
+within individual forecasting implementations.
+
+### Related ADRs
+
+ADR-028, ADR-030, ADR-031 and ADR-032.
+
+---
+
+## ADR-035: Establish Common Chronological Evaluation Protocol
+
+**Status:** Implemented at framework level
+
+### Context
+
+Forecasting model comparisons require
+consistent temporal boundaries and
+realized reference observations.
+
+### Decision
+
+Use the expanding_window_v1 evaluation protocol.
+
+- Historical development: through 2022.
+- Validation period: 2023.
+- Test period: 2024 through June 2026.
+- Forecasting horizons: 1, 5 and 20.
+- Minimum training size: 500 observations.
+
+Require common forecast origins and
+horizon-specific target realization.
+
+Use validation results for model configuration
+and reserve test results for final evaluation.
+
+### Implementation Evidence
+
+- Validation forecast origins: 228.
+- Candidate test forecast origins: 604.
+- Premature training labels excluded: 20.
+- Prediction alignment validation passed.
+
+### Trade-offs
+
+The evaluation protocol differs from
+the original Capstone split.
+
+Historical full-sample descriptive analysis
+has already been performed.
+
+Model-specific lookbacks and training
+enforcement require downstream validation.
+
+### Related ADRs
+
+ADR-029, ADR-030, ADR-031 and ADR-033.
+
+---
+
+## ADR-036: Centralize Forecasting Experiment Tracking with MLflow
+
+**Status:** Implemented at framework level
+
+### Context
+
+Forecasting experiments require consistent
+parameter, metric, and artifact management.
+
+### Decision
+
+Use Databricks-hosted MLflow tracking.
+
+Maintain a shared workspace experiment
+outside the Git source project.
+
+Centralize tracking through reusable
+Python utilities.
+
+Distinguish framework validation runs
+from official model evaluation runs.
+
+### Implementation Evidence
+
+- MLflow version: 3.12.0.
+- Workspace experiment successfully created.
+- Parameters and metrics persisted.
+- Configuration and prediction artifacts supported.
+- Source Delta version metadata recorded.
+
+### Trade-offs
+
+Experiment tracking depends on workspace
+availability and artifact storage.
+
+Recording source versions must be complemented
+by version-controlled data consumption.
+
+Model Registry and deployment are outside
+the current framework scope.
+
+### Related ADRs
+
+ADR-032, ADR-034 and ADR-035.
 
 ---

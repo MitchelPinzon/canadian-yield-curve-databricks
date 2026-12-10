@@ -26,7 +26,8 @@ from src.model_features import (
 def load_forecasting_data(
     spark,
     source_table=FORECASTING_SOURCE_TABLE,
-    max_records=100_000
+    max_records=100_000,
+    source_version=None
 ):
 
     """Load a bounded, chronological forecasting dataset."""
@@ -65,7 +66,20 @@ def load_forecasting_data(
 
     )
 
-    source = spark.table(source_table)
+    # Support reproducible Delta snapshot consumption
+
+    if source_version is None:
+
+        source = spark.table(source_table)
+
+    else:
+
+        source = (
+            spark.read
+            .format("delta")
+            .option("versionAsOf", source_version)
+            .table(source_table)
+        )
 
     missing_columns = (
 

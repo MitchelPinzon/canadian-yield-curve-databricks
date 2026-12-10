@@ -1490,7 +1490,8 @@ inference input construction.
 
 ### BR-FORECAST-001: Comparable Forecasting Evaluation
 
-**Status:** Implemented at framework level
+**Status:** Implemented and validated for Naive and ARIMA;
+remaining model implementations pending
 
 **Rule:**
 
@@ -1522,7 +1523,8 @@ src/forecasting_predictions.py
 
 ### BR-FORECAST-002: Standardized Forecasting Metrics
 
-**Status:** Implemented at framework level
+**Status:** Implemented and validated for Naive and ARIMA;
+remaining model implementations pending
 
 **Rule:**
 
@@ -1556,7 +1558,8 @@ src/forecasting_predictions.py
 
 ### BR-FORECAST-003: Forecasting Experiment Traceability
 
-**Status:** Implemented at framework level
+**Status:** Implemented and validated for Naive and ARIMA;
+remaining model implementations pending
 
 **Rule:**
 
@@ -1583,6 +1586,38 @@ model evaluation runs.
 src/experiment_tracking.py
 
 **Related ADR:** ADR-036.
+
+---
+
+### BR-FORECAST-004: Consistent Forecasting Source Snapshots
+
+**Status:** Implemented for Naive and ARIMA
+
+**Rule:**
+
+Forecasting models included in the same
+evaluation protocol must consume a
+consistent version of the governed
+forecasting source dataset.
+
+**Acceptance Criteria:**
+
+- Explicit source Delta version selection.
+- Consistent source snapshot across models.
+- Recorded Delta version in experiment metadata.
+- Matching evaluation reference observations.
+
+**Implementation:**
+
+src/forecasting_data.py
+
+src/experiment_tracking.py
+
+notebooks/05_forecasting/03_naive_random_walk
+
+notebooks/05_forecasting/04_arima
+
+**Related ADR:** ADR-037.
 
 ---
 
@@ -1635,6 +1670,7 @@ src/experiment_tracking.py
 | BR-FORECAST-001 | ADR-035 | Comparable forecasting evaluation |
 | BR-FORECAST-002 | ADR-034, ADR-035 | Standardized forecasting metrics |
 | BR-FORECAST-003 | ADR-036 | Forecasting experiment traceability |
+| BR-FORECAST-004 | ADR-037 | Consistent forecasting source snapshots |
 
 ---
 

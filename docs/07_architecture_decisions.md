@@ -58,6 +58,9 @@ and demonstrate evidence-based solution design.
 | ADR-034 | Centralize reusable forecasting utilities | Implemented |
 | ADR-035 | Establish common chronological evaluation protocol | Implemented at framework level |
 | ADR-036 | Centralize forecasting experiment tracking with MLflow | Implemented at framework level |
+| ADR-037 | Use version-controlled Delta snapshots for forecasting evaluations | Implemented |
+| ADR-038 | Separate model-specific forecasting logic from shared execution utilities | Implemented for Naive and ARIMA |
+| ADR-039 | Preserve forecasting coverage and model execution diagnostics | Implemented for ARIMA |
 
 ---
 
@@ -2215,5 +2218,160 @@ the current framework scope.
 ### Related ADRs
 
 ADR-032, ADR-034 and ADR-035.
+
+---
+
+## ADR-037: Use Version-Controlled Delta Snapshots for Forecasting Evaluations
+
+**Status:** Implemented
+
+### Context
+
+Recording the current Delta table version
+does not guarantee that forecasting models
+consume the same data snapshot.
+
+Source tables may change as incremental
+processing and historical corrections
+are introduced.
+
+### Decision
+
+Extend the reusable forecasting data loader
+to support explicit Delta version selection.
+
+Use Delta Time Travel to ensure that comparable
+forecasting evaluations consume the same
+historical source snapshot.
+
+Record the consumed Delta version in MLflow.
+
+### Implementation Evidence
+
+- Naive and ARIMA consumed Delta version 0.
+- Both models generated 2,496 predictions.
+- Identical evaluation origins and realized
+  target values were validated.
+
+### Trade-offs
+
+Historical snapshot availability depends
+on Delta retention policies.
+
+Long-term reproducibility may require
+additional snapshot preservation.
+
+### Related ADRs
+
+ADR-035 and ADR-036.
+
+---
+
+## ADR-038: Separate Model-Specific Forecasting Logic from Shared Execution Utilities
+
+**Status:** Implemented for Naive and ARIMA
+
+### Context
+
+Forecasting models require different estimation
+procedures but share common data consumption,
+validation and evaluation responsibilities.
+
+### Decision
+
+Maintain model-specific implementations
+within src/models/.
+
+Reuse shared forecasting utilities for:
+
+- Governed data loading.
+- Feature contracts.
+- Historical training windows.
+- Prediction standardization.
+- Evaluation metrics.
+- MLflow experiment tracking.
+
+Reuse fitted recursive forecasting models
+across multiple forecasting horizons when
+methodologically appropriate.
+
+### Implementation Evidence
+
+- Reusable Naive implementation.
+- Reusable ARIMA implementation.
+- 832 ARIMA forecast origins evaluated.
+- Three horizons generated per forecast origin.
+- 4,992 combined model predictions.
+- Twelve official MLflow evaluation runs.
+
+### Trade-offs
+
+Model-specific requirements and dependencies
+remain the responsibility of each implementation.
+
+Shared interfaces must accommodate different
+forecasting methodologies without introducing
+unnecessary complexity.
+
+### Related ADRs
+
+ADR-032, ADR-034 and ADR-036.
+
+---
+
+## ADR-039: Preserve Forecasting Coverage and Model Execution Diagnostics
+
+**Status:** Implemented for ARIMA
+
+### Context
+
+Statistical model fitting may produce
+convergence warnings or numerical failures.
+
+Silently removing affected forecasts can
+compromise model comparability.
+
+### Decision
+
+Record convergence status, fitting attempts,
+warning messages and historical training
+boundaries.
+
+Apply controlled fitting retries.
+
+Retain finite non-converged forecasts
+with explicit diagnostic metadata and
+documented limitations.
+
+Reject invalid numerical predictions.
+
+Do not silently exclude forecasting origins.
+
+### Implementation Evidence
+
+- ARIMA forecast origins: 832.
+- Converged fits: 807.
+- Non-converged fits: 25.
+- Total fitting attempts: 857.
+- Complete expected prediction coverage.
+- Diagnostic metadata persisted with predictions.
+- Sensitivity analysis completed for all 75
+  predictions associated with non-converged fits.
+- Maximum numerical difference against the
+  analytical drift estimate: 0.00010586
+  percentage points.
+
+### Trade-offs
+
+Finite non-converged forecasts are not
+necessarily reliable estimates.
+
+Model-specific quality acceptance policies
+may require stricter convergence thresholds
+in production deployments.
+
+### Related ADRs
+
+ADR-034, ADR-035 and ADR-038.
 
 ---

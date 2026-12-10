@@ -59,8 +59,10 @@ and demonstrate evidence-based solution design.
 | ADR-035 | Establish common chronological evaluation protocol | Implemented at framework level |
 | ADR-036 | Centralize forecasting experiment tracking with MLflow | Implemented at framework level |
 | ADR-037 | Use version-controlled Delta snapshots for forecasting evaluations | Implemented |
-| ADR-038 | Separate model-specific forecasting logic from shared execution utilities | Implemented for Naive and ARIMA |
+| ADR-038 | Separate model-specific forecasting logic from shared execution utilities | Implemented for Naive, ARIMA, VAR and VECM |
 | ADR-039 | Preserve forecasting coverage and model execution diagnostics | Implemented for ARIMA |
+| ADR-040 | Enforce development-only forecasting configuration selection | Implemented for econometric models |
+| ADR-041 | Enforce historical-only assumptions for future exogenous inputs | Implemented for VAR |
 
 ---
 
@@ -2269,7 +2271,7 @@ ADR-035 and ADR-036.
 
 ## ADR-038: Separate Model-Specific Forecasting Logic from Shared Execution Utilities
 
-**Status:** Implemented for Naive and ARIMA
+**Status:** Implemented for Naive, ARIMA, VAR and VECM
 
 ### Context
 
@@ -2297,12 +2299,15 @@ methodologically appropriate.
 
 ### Implementation Evidence
 
-- Reusable Naive implementation.
-- Reusable ARIMA implementation.
-- 832 ARIMA forecast origins evaluated.
-- Three horizons generated per forecast origin.
-- 4,992 combined model predictions.
-- Twelve official MLflow evaluation runs.
+- Four reusable forecasting implementations.
+- Shared loading, validation, evaluation and
+  experiment tracking utilities.
+- 2,496 econometric forecast-origin fits
+  across ARIMA, VAR and VECM.
+- Three forecasting horizons generated
+  per forecast origin.
+- 9,984 combined model predictions.
+- Twenty-four official MLflow evaluation runs.
 
 ### Trade-offs
 
@@ -2373,5 +2378,116 @@ in production deployments.
 ### Related ADRs
 
 ADR-034, ADR-035 and ADR-038.
+
+---
+
+## ADR-040: Enforce Development-Only Forecasting Configuration Selection
+
+**Status:** Implemented for econometric models
+
+### Context
+
+Statistical diagnostics and model configuration
+selection serve different purposes.
+
+Selecting model configurations using the
+complete historical dataset may introduce
+future information into historical evaluations.
+
+### Decision
+
+Separate descriptive statistical diagnostics
+from forecasting configuration selection.
+
+Determine model orders, lag lengths and
+cointegration ranks using observations
+available within the development period.
+
+Preserve the selected configuration throughout
+validation and test evaluations.
+
+Allow model parameters to be re-estimated
+using expanding historical training windows
+without changing the selected configuration.
+
+### Implementation Evidence
+
+Development cutoff: 2022-12-31.
+
+- ARIMA order: (0,0,0), selected using BIC.
+- VAR lag order: 12, selected using AIC.
+- VECM differenced lags: 11, selected using AIC.
+- VECM cointegration rank: 2, selected using
+  the Johansen trace criterion.
+- Configuration parameters recorded in MLflow.
+- Historical training boundaries validated.
+
+### Trade-offs
+
+Fixed configurations may not capture structural
+changes throughout the evaluation period.
+
+The restricted search scope prioritizes
+reproducibility and engineering integration
+over exhaustive model optimization.
+
+### Related ADRs
+
+ADR-033, ADR-035 and ADR-038.
+
+---
+
+## ADR-041: Enforce Historical-Only Assumptions for Future Exogenous Inputs
+
+**Status:** Implemented for VAR
+
+### Context
+
+Multivariate forecasting models may require
+future exogenous inputs to generate predictions.
+
+Using realized future values would introduce
+information that is unavailable at the
+forecast origin.
+
+### Decision
+
+Generate required future exogenous inputs
+using information available at or before
+each forecast origin.
+
+For the recursive VAR implementation,
+approximate future CPI differences using
+the historical mean of eligible observations.
+
+Record the exogenous forecasting policy
+and estimated values in model diagnostics.
+
+Validate the historical-only assumption
+against the governed source dataset.
+
+### Implementation Evidence
+
+- Five endogenous financial variables.
+- One exogenous CPI difference variable.
+- Historical-mean exogenous forecast policy.
+- 832 historical VAR model fits.
+- Historical exogenous assumptions validated.
+- Complete prediction coverage achieved.
+- Six VAR evaluation runs registered in MLflow.
+
+### Trade-offs
+
+Historical means provide a reproducible
+assumption but do not represent a dedicated
+economic forecasting model.
+
+Alternative exogenous forecasting strategies
+may improve predictive performance but
+increase implementation complexity.
+
+### Related ADRs
+
+ADR-035, ADR-037, ADR-038 and ADR-040.
 
 ---

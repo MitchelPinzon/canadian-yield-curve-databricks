@@ -1490,8 +1490,9 @@ inference input construction.
 
 ### BR-FORECAST-001: Comparable Forecasting Evaluation
 
-**Status:** Implemented and validated for Naive and ARIMA;
-remaining model implementations pending
+**Status:** Implemented and validated for Naive,
+ARIMA, VAR and VECM; remaining machine learning
+model implementations pending.
 
 **Rule:**
 
@@ -1591,7 +1592,9 @@ src/experiment_tracking.py
 
 ### BR-FORECAST-004: Consistent Forecasting Source Snapshots
 
-**Status:** Implemented for Naive and ARIMA
+**Status:** Implemented and validated for Naive,
+ARIMA, VAR and VECM; remaining machine learning
+model implementations pending.
 
 **Rule:**
 
@@ -1618,6 +1621,72 @@ notebooks/05_forecasting/03_naive_random_walk
 notebooks/05_forecasting/04_arima
 
 **Related ADR:** ADR-037.
+
+---
+
+### BR-FORECAST-005: Historical Model Configuration Selection
+
+**Status:** Implemented for econometric models
+
+**Rule:**
+
+Forecasting model configurations must be
+selected without using future evaluation
+outcomes.
+
+Development-stage statistical configuration
+selection must remain separate from descriptive
+full-history diagnostics.
+
+**Acceptance Criteria:**
+
+- Explicit development cutoff.
+- Documented configuration selection criterion.
+- No test-driven configuration adjustments.
+- Fixed configuration throughout evaluation.
+- Configuration metadata recorded in MLflow.
+
+**Implementation:**
+
+src/models/arima.py
+
+src/models/var.py
+
+src/models/vecm.py
+
+**Related ADR:** ADR-040.
+
+---
+
+### BR-FORECAST-006: Historical Availability of Exogenous Inputs
+
+**Status:** Implemented for VAR
+
+**Rule:**
+
+Future exogenous inputs required by forecasting
+models must be estimated using information
+available at or before the forecast origin.
+
+Realized future observations must not be
+provided as forecasting inputs.
+
+**Acceptance Criteria:**
+
+- Explicit exogenous forecasting policy.
+- Historical training boundaries enforced.
+- Future exogenous estimates derived from
+  eligible historical observations.
+- Exogenous assumptions validated.
+- Forecasting policy recorded in MLflow.
+
+**Implementation:**
+
+src/models/var.py
+
+notebooks/05_forecasting/05_var
+
+**Related ADR:** ADR-041.
 
 ---
 
@@ -1671,6 +1740,8 @@ notebooks/05_forecasting/04_arima
 | BR-FORECAST-002 | ADR-034, ADR-035 | Standardized forecasting metrics |
 | BR-FORECAST-003 | ADR-036 | Forecasting experiment traceability |
 | BR-FORECAST-004 | ADR-037 | Consistent forecasting source snapshots |
+| BR-FORECAST-005 | ADR-040 | Historical model configuration selection |
+| BR-FORECAST-006 | ADR-041 | Historical availability of exogenous inputs |
 
 ---
 

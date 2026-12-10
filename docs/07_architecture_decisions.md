@@ -63,6 +63,9 @@ and demonstrate evidence-based solution design.
 | ADR-039 | Preserve forecasting coverage and model execution diagnostics | Implemented for ARIMA |
 | ADR-040 | Enforce development-only forecasting configuration selection | Implemented for econometric models |
 | ADR-041 | Enforce historical-only assumptions for future exogenous inputs | Implemented for VAR |
+| ADR-042 | Enforce causal feature engineering and supervised label availability | Implemented for XGBoost |
+| ADR-043 | Decouple model training frequency from forecasting frequency | Implemented for XGBoost |
+| ADR-044 | Limit forecasting scope to representative analytical models | Implemented |
 
 ---
 
@@ -2225,7 +2228,7 @@ ADR-032, ADR-034 and ADR-035.
 
 ## ADR-037: Use Version-Controlled Delta Snapshots for Forecasting Evaluations
 
-**Status:** Implemented
+**Status:** Implemented for all five in-scope forecasting models
 
 ### Context
 
@@ -2250,11 +2253,21 @@ Record the consumed Delta version in MLflow.
 
 ### Implementation Evidence
 
-- Naive and ARIMA consumed Delta version 0.
-- Both models generated 2,496 predictions.
+- All five in-scope forecasting models consumed
+  Delta version 0 of the governed Gold forecasting
+  dataset.
+- Consistent source snapshot maintained across
+  Naive, ARIMA, VAR, VECM and XGBoost.
+- Each model generated 2,496 predictions.
+- 12,480 combined historical predictions.
+- Thirty official MLflow evaluation runs with
+  recorded source Delta version.
 - Identical evaluation origins and realized
-  target values were validated.
-
+  target values validated across all models.
+- Complete prediction coverage maintained
+  across three forecasting horizons and
+  two evaluation periods.
+  
 ### Trade-offs
 
 Historical snapshot availability depends
@@ -2271,7 +2284,7 @@ ADR-035 and ADR-036.
 
 ## ADR-038: Separate Model-Specific Forecasting Logic from Shared Execution Utilities
 
-**Status:** Implemented for Naive, ARIMA, VAR and VECM
+**Status:** Implemented for all five in-scope forecasting models
 
 ### Context
 
@@ -2299,15 +2312,14 @@ methodologically appropriate.
 
 ### Implementation Evidence
 
-- Four reusable forecasting implementations.
-- Shared loading, validation, evaluation and
-  experiment tracking utilities.
-- 2,496 econometric forecast-origin fits
-  across ARIMA, VAR and VECM.
-- Three forecasting horizons generated
-  per forecast origin.
-- 9,984 combined model predictions.
-- Twenty-four official MLflow evaluation runs.
+- Five reusable forecasting implementations.
+- Shared data loading, validation, prediction,
+  evaluation and experiment tracking utilities.
+- 2,496 econometric forecast-origin fits across
+  ARIMA, VAR and VECM.
+- 123 supervised XGBoost model fits.
+- 12,480 standardized historical predictions.
+- Thirty official MLflow evaluation runs.
 
 ### Trade-offs
 
@@ -2489,5 +2501,193 @@ increase implementation complexity.
 ### Related ADRs
 
 ADR-035, ADR-037, ADR-038 and ADR-040.
+
+---
+
+## ADR-042: Enforce Causal Feature Engineering and Supervised Label Availability
+
+**Status:** Implemented for XGBoost
+
+### Context
+
+Supervised forecasting requires historical
+predictors and realized training labels.
+
+An observation may precede the training cutoff
+while its corresponding future target remains
+unavailable.
+
+Feature transformations may also introduce
+future information if temporal dependencies
+are not explicitly controlled.
+
+### Decision
+
+Construct lagged and rolling features using
+strictly historical observations.
+
+Preserve the governed financial calendar
+before applying feature eligibility filters.
+
+Restrict supervised training observations
+to labels realized at or before the
+training cutoff.
+
+Validate historical feature consistency
+against a truncated source dataset.
+
+### Implementation Evidence
+
+- Six base financial variables.
+- Forty-two lag features.
+- Eight rolling features.
+- Fifty engineered predictors.
+- 4,346 complete feature rows.
+- 3,496 historical rows included in the
+  feature causality test.
+- Horizon-specific label availability validated.
+- Complete evaluation feature coverage.
+
+### Trade-offs
+
+Strictly historical transformations introduce
+initial lookback requirements.
+
+Longer forecast horizons reduce the number
+of immediately eligible training labels.
+
+Historical source revision limitations remain
+outside the scope of this transformation-level
+causality validation.
+
+### Related ADRs
+
+ADR-028, ADR-034, ADR-035 and ADR-040.
+
+---
+
+## ADR-043: Decouple Model Training Frequency from Forecasting Frequency
+
+**Status:** Implemented for XGBoost
+
+### Context
+
+Training independent supervised models at
+every forecast origin can introduce unnecessary
+computational overhead.
+
+The portfolio operates within a resource-limited
+Databricks Free Edition environment.
+
+### Decision
+
+Train independent XGBoost models for each
+forecasting horizon.
+
+Refit models on the first evaluated forecast
+origin of each calendar month.
+
+Reuse the trained models for subsequent
+forecast origins within that monthly block.
+
+Enforce historical feature and label availability
+at every training cutoff.
+
+Record model fitting identifiers and training
+metadata with generated predictions.
+
+### Implementation Evidence
+
+- Forty-one monthly evaluation blocks.
+- Three independently trained horizon models
+  per monthly block.
+- 123 successful model fits.
+- 2,496 generated predictions.
+- 100% expected prediction coverage.
+- 95.07% fewer fitting operations compared
+  with daily horizon-specific refitting.
+
+### Trade-offs
+
+Monthly refitting may reduce responsiveness
+to changing economic conditions.
+
+Forecasting comparisons include different
+model training frequencies.
+
+The reduction in fitting operations does not
+establish an equivalent reduction in runtime
+or identical predictive performance.
+
+### Related ADRs
+
+ADR-032, ADR-038 and ADR-042.
+
+---
+
+## ADR-044: Limit Forecasting Scope to Representative Analytical Models
+
+**Status:** Implemented
+
+### Context
+
+The original academic Capstone evaluated
+six forecasting methodologies.
+
+The independent portfolio modernization
+prioritizes data engineering, analytics
+engineering, reproducibility and operational
+integration.
+
+Reproducing all original experiments would
+increase implementation complexity without
+proportional engineering value.
+
+### Decision
+
+Include five representative forecasting models:
+
+- Naive Random Walk.
+- ARIMA.
+- VAR.
+- VECM.
+- XGBoost.
+
+Defer LSTM to a potential future extension.
+
+Exclude exhaustive hyperparameter searches,
+additional statistical significance tests,
+SHAP analysis and real-time model serving
+from the current implementation scope.
+
+Prioritize governed forecasting data products,
+incremental processing, automated testing,
+orchestration and deployment workflows.
+
+### Implementation Evidence
+
+- Five reusable forecasting implementations.
+- Three forecasting horizons.
+- Two chronological evaluation periods.
+- 12,480 standardized historical predictions.
+- Thirty official MLflow evaluation runs.
+- Common governed Delta source snapshot.
+
+### Trade-offs
+
+The modernization does not reproduce every
+experiment from the original academic research.
+
+Forecasting performance is evaluated within
+the selected configurations and operational
+constraints.
+
+The architecture may be extended with additional
+models without changing its core evaluation
+contracts.
+
+### Related ADRs
+
+ADR-034, ADR-038 and ADR-043.
 
 ---

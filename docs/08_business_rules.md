@@ -1490,10 +1490,8 @@ inference input construction.
 
 ### BR-FORECAST-001: Comparable Forecasting Evaluation
 
-**Status:** Implemented and validated for Naive,
-ARIMA, VAR and VECM; remaining machine learning
-model implementations pending.
-
+**Status:** Implemented and validated for all
+five in-scope forecasting models.
 **Rule:**
 
 Forecasting model comparisons must use
@@ -1626,17 +1624,20 @@ notebooks/05_forecasting/04_arima
 
 ### BR-FORECAST-005: Historical Model Configuration Selection
 
-**Status:** Implemented for econometric models
+**Status:** Implemented for econometric and
+supervised forecasting models.
 
 **Rule:**
 
 Forecasting model configurations must be
-selected without using future evaluation
-outcomes.
+determined before evaluating future outcomes.
 
-Development-stage statistical configuration
-selection must remain separate from descriptive
-full-history diagnostics.
+Configurations may be selected using
+development-period observations or predefined
+before evaluation.
+
+Test-period outcomes must not be used to
+adjust model configurations.
 
 **Acceptance Criteria:**
 
@@ -1687,6 +1688,68 @@ src/models/var.py
 notebooks/05_forecasting/05_var
 
 **Related ADR:** ADR-041.
+
+---
+
+### BR-FORECAST-007: Causal Supervised Feature Engineering
+
+**Status:** Implemented for XGBoost
+
+**Rule:**
+
+Engineered forecasting predictors must not
+depend on observations occurring after the
+forecast origin.
+
+Temporal transformations must preserve
+the governed financial calendar.
+
+**Acceptance Criteria:**
+
+- Historical-only lag and rolling features.
+- Preserved financial observation sequence.
+- No future target columns used as predictors.
+- Historical feature consistency validated.
+- Complete evaluation feature coverage.
+
+**Implementation:**
+
+src/models/xgboost.py
+
+notebooks/05_forecasting/07_xgboost
+
+**Related ADR:** ADR-042.
+
+---
+
+### BR-FORECAST-008: Supervised Training Label Availability
+
+**Status:** Implemented for XGBoost
+
+**Rule:**
+
+Supervised training observations are eligible
+only when their corresponding targets are
+realized at or before the training cutoff.
+
+Model training cutoffs must not exceed
+their associated forecast origins.
+
+**Acceptance Criteria:**
+
+- Horizon-specific training eligibility.
+- Historical training labels only.
+- Explicit training cutoff metadata.
+- Historical label availability validated.
+- No future-dependent training observations.
+
+**Implementation:**
+
+src/models/xgboost.py
+
+notebooks/05_forecasting/07_xgboost
+
+**Related ADRs:** ADR-042 and ADR-043.
 
 ---
 
@@ -1742,6 +1805,8 @@ notebooks/05_forecasting/05_var
 | BR-FORECAST-004 | ADR-037 | Consistent forecasting source snapshots |
 | BR-FORECAST-005 | ADR-040 | Historical model configuration selection |
 | BR-FORECAST-006 | ADR-041 | Historical availability of exogenous inputs |
+| BR-FORECAST-007 | ADR-042 | Causal supervised feature engineering |
+| BR-FORECAST-008 | ADR-042, ADR-043 | Supervised training label availability |
 
 ---
 

@@ -66,6 +66,11 @@ and demonstrate evidence-based solution design.
 | ADR-042 | Enforce causal feature engineering and supervised label availability | Implemented for XGBoost |
 | ADR-043 | Decouple model training frequency from forecasting frequency | Implemented for XGBoost |
 | ADR-044 | Limit forecasting scope to representative analytical models | Implemented |
+| ADR-045 | Publish MLflow evaluation results as governed Delta data products | Implemented |
+| ADR-046 | Normalize model-specific diagnostics using a shared prediction contract | Implemented |
+| ADR-047 | Enforce explicit schemas and logical data relationships | Implemented |
+| ADR-048 | Preserve historical evaluation records using insert-only MERGE | Implemented |
+| ADR-049 | Validate idempotency through Delta Time Travel and transaction history | Implemented |
 
 ---
 
@@ -2689,5 +2694,287 @@ contracts.
 ### Related ADRs
 
 ADR-034, ADR-038 and ADR-043.
+
+---
+
+## ADR-045: Publish MLflow Evaluation Results as Governed Delta Data Products
+
+**Status:** Implemented
+
+### Context
+
+Forecasting predictions and evaluation metrics
+are initially stored in MLflow.
+
+Direct consumption of individual experiment
+artifacts introduces unnecessary complexity
+for downstream analytical applications.
+
+### Decision
+
+Retrieve historical evaluation results through
+metadata-driven MLflow experiment discovery.
+
+Select completed model evaluation runs matching
+the approved source snapshot and evaluation
+protocol.
+
+Exclude framework validation runs.
+
+Reject missing or duplicate evaluation
+combinations before publication.
+
+Publish two governed Gold data products:
+
+- gold.forecast_predictions
+- gold.forecast_metrics
+
+### Implementation Evidence
+
+- 33 discovered MLflow runs.
+- 30 eligible model evaluation runs.
+- Three excluded framework validation runs.
+- Zero duplicate evaluation combinations.
+- 12,480 consolidated predictions.
+- 30 evaluation metric records.
+- 240 reconciled metric values.
+
+### Trade-offs
+
+The initial publication scope requires exactly
+one eligible run per evaluation combination.
+
+Future evaluation batches will require an
+explicit approval or run selection mechanism.
+
+### Related ADRs
+
+ADR-035, ADR-036, ADR-037 and ADR-044.
+
+---
+
+## ADR-046: Normalize Model-Specific Diagnostics Using a Shared Prediction Contract
+
+**Status:** Implemented
+
+### Context
+
+Forecasting models produce common prediction
+attributes and different execution diagnostics.
+
+A separate physical schema for every model
+would increase downstream integration complexity.
+
+### Decision
+
+Normalize common prediction fields into
+a shared structured schema.
+
+Preserve model-specific diagnostic fields
+as deterministic JSON.
+
+Retain original MLflow run lineage.
+
+Validate prediction arithmetic and reconcile
+recorded metrics before publication.
+
+### Implementation Evidence
+
+- Five distinct artifact structures normalized.
+- Ten common prediction artifact fields.
+- Model-specific diagnostics preserved.
+- 240 metric values reconciled successfully.
+- Maximum metric reconciliation difference: 0.0.
+- 12,480 predictions aligned with Gold source data.
+
+### Trade-offs
+
+Frequently accessed diagnostic fields may
+require dedicated SQL views or structured columns.
+
+CSV artifacts do not preserve all original
+Python type information.
+
+### Related ADRs
+
+ADR-034, ADR-039 and ADR-045.
+
+---
+
+## ADR-047: Enforce Explicit Schemas and Logical Data Relationships
+
+**Status:** Implemented
+
+### Context
+
+Schema inference may introduce inconsistent
+data types across ingestion executions.
+
+Forecasting predictions and evaluation summaries
+require stable data contracts and verifiable
+relationships.
+
+### Decision
+
+Define explicit Spark schemas for both
+forecasting data products.
+
+Create managed Delta tables using explicit DDL.
+
+Define the logical prediction primary key as:
+
+- run_id
+- forecast_origin
+
+Define the logical metrics primary key as:
+
+- run_id
+
+Validate required fields, key uniqueness,
+referential integrity and observation counts.
+
+### Implementation Evidence
+
+- Forecast predictions: 17 columns.
+- Forecast metrics: 24 columns.
+- Zero required-field null violations.
+- Zero duplicate logical keys.
+- Zero orphan prediction runs.
+- Zero orphan metric runs.
+- Zero observation count mismatches.
+
+### Trade-offs
+
+Logical key and relationship enforcement
+requires explicit pipeline validation.
+
+The current implementation does not rely
+on database-enforced primary or foreign keys.
+
+### Related ADRs
+
+ADR-045 and ADR-046.
+
+---
+
+## ADR-048: Preserve Historical Evaluation Records Using Insert-Only MERGE
+
+**Status:** Implemented
+
+### Context
+
+Historical experiment results must be
+preserved across repeated ingestion executions.
+
+Unconditional append operations may introduce
+duplicates, while overwrite operations may
+remove previously published evaluations.
+
+### Decision
+
+Implement reusable insert-only Delta MERGE
+utilities using logical primary keys.
+
+Insert unseen keys.
+
+Skip existing keys with identical business
+payloads.
+
+Reject existing keys with conflicting payloads.
+
+Preserve the original ingestion timestamp.
+
+Validate both publication targets before
+starting persistence.
+
+Publish evaluation metrics before dependent
+prediction records.
+
+### Implementation Evidence
+
+- 12,480 prediction records inserted.
+- 30 evaluation metric records inserted.
+- Zero duplicate records after retries.
+- Zero changed original ingestion timestamps.
+- Conflicting metric and prediction payloads
+  successfully rejected.
+
+### Trade-offs
+
+Persistence assumes a single sequential writer.
+
+Preflight validation and MERGE are separate
+operations.
+
+Each target table has an independent
+Delta transaction.
+
+Idempotent retries support partial publication
+recovery but do not guarantee cross-table
+transactional atomicity.
+
+### Related ADRs
+
+ADR-045 and ADR-047.
+
+---
+
+## ADR-049: Validate Idempotency Through Delta Time Travel and Transaction History
+
+**Status:** Implemented
+
+### Context
+
+Stable record counts alone do not establish
+that repeated processing preserved existing
+data values.
+
+Operational validation requires content-level
+reconciliation and transaction-level evidence.
+
+### Decision
+
+Capture baseline Delta versions before
+executing idempotency tests.
+
+Test identical input reprocessing and
+reprocessing with a different ingestion
+timestamp.
+
+Test rejection of modified existing payloads.
+
+Compare complete baseline and current
+table contents in both directions.
+
+Inspect Delta transaction history to verify
+inserted, updated and deleted row counts.
+
+### Implementation Evidence
+
+- Baseline Delta version: 1 for both tables.
+- Final Delta version: 3 for both tables.
+- Three recorded MERGE operations per table.
+- Zero inserted records during both retries.
+- Zero updated records.
+- Zero deleted records.
+- Zero missing original records.
+- Zero unexpected current records.
+- Complete source-to-Delta reconciliation.
+- Complete persisted referential integrity.
+
+### Trade-offs
+
+Time Travel validation depends on the
+availability of retained Delta history.
+
+A new Delta version does not necessarily
+indicate a change in table contents.
+
+The current validation demonstrates sequential
+idempotency rather than concurrent-write safety.
+
+### Related ADRs
+
+ADR-037, ADR-047 and ADR-048.
 
 ---

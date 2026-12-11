@@ -1753,6 +1753,175 @@ notebooks/05_forecasting/07_xgboost
 
 ---
 
+## Forecasting Results Business Rules
+
+### BR-RESULTS-001: Eligible Evaluation Run Selection
+
+**Status:** Implemented and validated
+
+**Rule:**
+
+Only completed model evaluation runs matching
+the approved evaluation protocol, source table,
+source Delta version, model, horizon and
+evaluation period are eligible for publication.
+
+Framework validation runs must be excluded.
+
+Missing or duplicate evaluation combinations
+must block publication.
+
+**Acceptance Criteria:**
+
+- Complete expected evaluation coverage.
+- No duplicate evaluation combinations.
+- Consistent governed source snapshot.
+- Framework validation runs excluded.
+
+**Implementation:**
+
+notebooks/06_forecasting_results/01_consolidate_forecasting_results
+
+**Related ADR:** ADR-045.
+
+---
+
+### BR-RESULTS-002: Prediction and Metric Reconciliation
+
+**Status:** Implemented and validated
+
+**Rule:**
+
+Forecasting prediction artifacts must be
+reconciled against recorded evaluation metrics
+and the governed source snapshot before
+publication.
+
+Prediction arithmetic must remain consistent.
+
+Model-specific diagnostics must be preserved.
+
+**Acceptance Criteria:**
+
+- Valid prediction arithmetic.
+- Complete metric reconciliation.
+- Consistent forecast origins and target dates.
+- Consistent historical and realized values.
+- Valid diagnostic JSON representation.
+
+**Implementation:**
+
+src/forecasting_results.py
+
+notebooks/06_forecasting_results/01_consolidate_forecasting_results
+
+**Related ADRs:** ADR-045 and ADR-046.
+
+---
+
+### BR-RESULTS-003: Governed Forecasting Data Contracts
+
+**Status:** Implemented and validated
+
+**Rule:**
+
+Published forecasting results must comply
+with explicitly defined data types,
+required fields and logical primary keys.
+
+Prediction records must reference an existing
+evaluation metrics record.
+
+Recorded observation counts must match
+the corresponding prediction counts.
+
+**Acceptance Criteria:**
+
+- Explicit Spark schema compliance.
+- Zero required-field null violations.
+- Zero duplicate logical keys.
+- Zero orphan evaluation run identifiers.
+- Zero observation count mismatches.
+
+**Implementation:**
+
+src/forecasting_schemas.py
+
+notebooks/06_forecasting_results/01_consolidate_forecasting_results
+
+**Related ADR:** ADR-047.
+
+---
+
+### BR-RESULTS-004: Immutable Historical Evaluation Records
+
+**Status:** Implemented and validated
+
+**Rule:**
+
+Published historical evaluation records
+must not be silently overwritten.
+
+New logical keys must be inserted.
+
+Existing keys with identical payloads
+must be skipped.
+
+Existing keys with conflicting payloads
+must be rejected.
+
+Original ingestion timestamps must
+remain unchanged during retries.
+
+**Acceptance Criteria:**
+
+- Insert-only Delta MERGE.
+- Existing record preservation.
+- Conflicting payload rejection.
+- Original ingestion timestamp preservation.
+
+**Implementation:**
+
+src/delta_persistence.py
+
+notebooks/06_forecasting_results/01_consolidate_forecasting_results
+
+**Related ADR:** ADR-048.
+
+---
+
+### BR-RESULTS-005: Idempotent Forecasting Results Persistence
+
+**Status:** Implemented and validated for sequential execution
+
+**Rule:**
+
+Repeated processing of previously published
+forecasting results must not introduce
+duplicate records or modify existing values.
+
+Persistence must be validated through
+content-level reconciliation and Delta
+transaction history.
+
+**Acceptance Criteria:**
+
+- Zero new records for identical input retries.
+- Zero new records for timestamp-only retries.
+- Complete historical content preservation.
+- Zero unexpected updates or deletions.
+- Complete persisted relationship validation.
+
+**Implementation:**
+
+src/delta_persistence.py
+
+notebooks/06_forecasting_results/01_consolidate_forecasting_results
+
+**Related ADRs:** ADR-048 and ADR-049.
+
+---
+
 ## 5. Business Rule Traceability Matrix
 
 | Rule ID | Related ADR | Primary validation |
@@ -1807,6 +1976,11 @@ notebooks/05_forecasting/07_xgboost
 | BR-FORECAST-006 | ADR-041 | Historical availability of exogenous inputs |
 | BR-FORECAST-007 | ADR-042 | Causal supervised feature engineering |
 | BR-FORECAST-008 | ADR-042, ADR-043 | Supervised training label availability |
+| BR-RESULTS-001 | ADR-045 | Eligible MLflow evaluation run selection |
+| BR-RESULTS-002 | ADR-045, ADR-046 | Prediction and metric reconciliation |
+| BR-RESULTS-003 | ADR-047 | Governed forecasting data contracts |
+| BR-RESULTS-004 | ADR-048 | Immutable historical evaluation records |
+| BR-RESULTS-005 | ADR-048, ADR-049 | Idempotent forecasting results persistence |
 
 ---
 

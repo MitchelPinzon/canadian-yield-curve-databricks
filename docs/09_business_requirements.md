@@ -37,6 +37,30 @@ The solution addresses the following challenges:
 - Risk of duplicate or inconsistent results during repeated processing.
 - Need for structured analytical outputs suitable for downstream consumption.
 
+
+### 3.1. Primary Business Use Case
+
+The proposed solution supports financial and economic
+analysts who require reliable macro-financial data
+and transparent forecasting information for market
+monitoring, interest rate risk assessment and
+analytical decision-making.
+
+The primary use case is to assess potential changes
+in the Canadian 10Y–2Y yield spread over 1, 5 and
+20 financial-day horizons and determine whether
+alternative forecasting methodologies provide
+meaningful predictive value relative to a simple
+Random Walk benchmark.
+
+The expected outcome is a governed and reproducible
+analytical platform that delivers integrated economic
+observations, comparable forecasting results,
+performance metrics and traceable data products.
+
+The platform supports informed decision-making
+without automating financial or investment decisions.
+
 ## 4. Business Objectives
 
 | ID | Business Objective |

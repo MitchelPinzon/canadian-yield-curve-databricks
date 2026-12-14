@@ -18,21 +18,6 @@ The project combines business analysis, requirements engineering, system integra
 
 It emphasizes the complete journey from understanding business needs to designing technical solutions, validating implementation outcomes and publishing reliable analytical data products.
 
-## Project Highlights
-
-| Metric | Result |
-|---|---:|
-| Integrated economic source institutions | 3 |
-| Managed Delta tables | 12 |
-| Historical financial observations | 4,368 |
-| Forecasting models | 5 |
-| Historical predictions published | 12,480 |
-| Official MLflow evaluation runs | 30 |
-| Metric values reconciled | 240 / 240 |
-| Duplicate inserts during retry tests | 0 |
-| Orphan evaluation records | 0 |
-| Documented architecture decisions | 49 |
-
 ## Business Context
 
 The difference between Canadian 10-year and 2-year government bond yields is an important macro-financial indicator.
@@ -42,6 +27,105 @@ Financial analysts, investment professionals and economic researchers can use it
 However, relevant economic information is distributed across multiple institutions and arrives at different frequencies and publication schedules.
 
 The solution addresses the need for consistent data integration, historically aligned information, transparent forecasting comparisons and reliable analytical outputs.
+
+
+## Business Use Case
+
+### Core Research Question
+
+Can more sophisticated forecasting models
+outperform a simple Naive Random Walk benchmark
+when predicting changes in the Canadian 10Y–2Y
+government bond yield spread over 1, 5 and 20
+financial-day horizons?
+
+### Business Rationale
+
+More sophisticated forecasting models introduce
+additional computational, implementation and
+maintenance costs.
+
+The objective is to determine whether their
+predictive improvements justify this additional
+complexity and provide meaningful value for
+financial decision-support.
+
+### Decision-Support for Financial and Economic Analysis
+
+Financial institutions and investment professionals
+require reliable information to monitor changes in
+interest rate expectations, assess macroeconomic
+conditions and understand fixed-income market dynamics.
+
+This project addresses the following business question:
+
+**How can financial analysts reliably monitor and
+anticipate changes in the Canadian 10-year minus
+2-year government bond yield spread, while determining
+whether advanced forecasting methodologies provide
+meaningful value over a simple benchmark?**
+
+The proposed solution integrates economic information
+from multiple external institutions into a governed
+analytical platform that supports historical market
+analysis, forecasting evaluation and transparent
+benchmark comparison.
+
+### Illustrative Business Scenario
+
+A financial analyst preparing a monthly market
+outlook needs to:
+
+1. Review historical yield curve movements.
+2. Understand relevant inflation, interest rate
+   and exchange rate conditions.
+3. Assess potential spread movements over
+   1, 5 and 20 financial-day horizons.
+4. Compare forecasting methodologies against
+   a transparent benchmark.
+5. Evaluate historical forecast reliability.
+6. Trace analytical results to their underlying
+   data sources and evaluation configurations.
+
+### Expected Business Deliverables
+
+- Integrated macro-financial datasets.
+- Historical yield spread analysis.
+- Multi-horizon forecasting results.
+- Model performance and benchmark comparisons.
+- Governed prediction and evaluation data products.
+- Data quality and reconciliation evidence.
+- Requirements, business rules and traceability.
+- Business-facing analytical dashboards (planned).
+
+### Expected Business Benefits
+
+- More consistent access to macro-financial information.
+- Improved analytical reproducibility and auditability.
+- Evidence-based evaluation of forecasting complexity.
+- Reduced unnecessary processing and reconciliation effort.
+- Reliable analytical inputs for market monitoring,
+  risk assessment and scenario analysis.
+
+### Business Decision Boundary
+
+The solution is designed as a decision-support
+platform rather than an automated investment
+or trading system.
+
+Forecasting outputs should complement professional
+financial analysis and should not be interpreted
+as guaranteed future market outcomes.
+
+The current implementation validates historical
+data products and forecasting evaluations.
+
+Operational forecasting, business-facing dashboards
+and external stakeholder acceptance remain planned.
+
+The business scenario and stakeholder roles are
+illustrative and do not represent an actual
+financial institution engagement.
 
 ## Business Objectives
 
@@ -269,6 +353,22 @@ canadian-yield-curve-databricks/
 │   └── delta_persistence.py
 └── README.md
 ```
+
+## Project Highlights
+
+| Metric | Result |
+|---|---:|
+| Integrated economic source institutions | 3 |
+| Managed Delta tables | 12 |
+| Historical financial observations | 4,368 |
+| Forecasting models | 5 |
+| Historical predictions published | 12,480 |
+| Official MLflow evaluation runs | 30 |
+| Metric values reconciled | 240 / 240 |
+| Duplicate inserts during retry tests | 0 |
+| Orphan evaluation records | 0 |
+| Documented architecture decisions | 49 |
+
 
 ## Project Status
 
